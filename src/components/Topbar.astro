@@ -1,42 +1,57 @@
 ---
+import { cn } from "@/lib/utils";
+
 const { user } = Astro.locals;
+const { pathname } = Astro.url;
+
+// "/matches/new" is the new-match screen, so the history link must not light up on it.
+const NAV_LINKS = [
+  { href: "/matches/new", label: "Nowy mecz", isActive: (path: string) => path === "/matches/new" },
+  {
+    href: "/matches",
+    label: "Historia",
+    isActive: (path: string) => path.startsWith("/matches") && path !== "/matches/new",
+  },
+  { href: "/players", label: "Zawodnicy", isActive: (path: string) => path.startsWith("/players") },
+];
+
+const linkClass = "text-purple-300 transition-colors hover:text-purple-100 hover:underline";
 ---
 
-<div class="mb-4 flex items-center justify-between rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-sm text-white/80">
+<div class="mb-4 rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-sm text-white/80">
   {user ? (
-    <>
-      <span class="text-blue-100/70">{user.email}</span>
-      <div class="flex items-center gap-3">
-        <a href="/dashboard" class="text-purple-300 transition-colors hover:text-purple-100 hover:underline">
-          Dashboard
-        </a>
-        <a href="/players" class="text-purple-300 transition-colors hover:text-purple-100 hover:underline">
-          Zawodnicy
-        </a>
-        <a href="/matches/new" class="text-purple-300 transition-colors hover:text-purple-100 hover:underline">
-          Mecz
-        </a>
-        <a href="/matches" class="text-purple-300 transition-colors hover:text-purple-100 hover:underline">
-          Historia
-        </a>
-        <form method="POST" action="/api/auth/signout">
-          <button type="submit" class="text-purple-300 transition-colors hover:text-purple-100 hover:underline">
-            Sign out
+    <div class="flex flex-col gap-2">
+      <div class="flex min-w-0 items-center justify-between gap-3">
+        <span class="min-w-0 truncate text-blue-100/70">{user.email}</span>
+        <form method="POST" action="/api/auth/signout" class="shrink-0">
+          <button type="submit" class:list={linkClass}>
+            Wyloguj
           </button>
         </form>
       </div>
-    </>
+      <nav aria-label="Menu" class="flex flex-wrap gap-x-4 gap-y-1">
+        {NAV_LINKS.map(({ href, label, isActive }) => (
+          <a
+            href={href}
+            aria-current={isActive(pathname) ? "page" : undefined}
+            class:list={cn(linkClass, isActive(pathname) && "font-semibold text-white")}
+          >
+            {label}
+          </a>
+        ))}
+      </nav>
+    </div>
   ) : (
-    <>
-      <span class="text-blue-100/70">Not signed in</span>
+    <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+      <span class="text-blue-100/70">Niezalogowany</span>
       <div class="flex gap-3">
-        <a href="/auth/signin" class="text-purple-300 transition-colors hover:text-purple-100 hover:underline">
-          Sign in
+        <a href="/auth/signin" class:list={linkClass}>
+          Zaloguj
         </a>
-        <a href="/auth/signup" class="text-purple-300 transition-colors hover:text-purple-100 hover:underline">
-          Sign up
+        <a href="/auth/signup" class:list={linkClass}>
+          Załóż konto
         </a>
       </div>
-    </>
+    </div>
   )}
 </div>

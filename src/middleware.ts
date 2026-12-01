@@ -2,7 +2,7 @@ import { defineMiddleware } from "astro:middleware";
 import { createClient } from "@/lib/supabase";
 import { authDecision, classifyAuthError, type AuthOutcome } from "@/lib/services/auth";
 
-const PROTECTED_ROUTES = ["/dashboard", "/players", "/api/players", "/matches", "/api/matches"];
+const PROTECTED_ROUTES = ["/players", "/api/players", "/matches", "/api/matches"];
 
 // A short wait before the client retries; its sync queues already retry any 5xx with backoff.
 const AUTH_RETRY_AFTER_SECONDS = "5";

@@ -233,7 +233,7 @@ function saveCapturedMatchLog(baseRevision, events) {
 
 const fullSteps = [
   ["home renders", () => request("/"), { status: 200 }],
-  ["dashboard redirects anonymous user", () => request("/dashboard"), { status: 302, location: "/auth/signin" }],
+  ["history redirects anonymous user", () => request("/matches"), { status: 302, location: "/auth/signin" }],
   ["players redirects anonymous user", () => request("/players"), { status: 302, location: "/auth/signin" }],
   ["new match redirects anonymous user", () => request("/matches/new"), { status: 302, location: "/auth/signin" }],
   [
@@ -257,7 +257,7 @@ const fullSteps = [
     () => request("/api/auth/signin", { method: "POST", form: { email, password } }),
     { status: 302, location: "/" },
   ],
-  ["dashboard renders for signed-in user", () => request("/dashboard"), { status: 200 }],
+  ["history renders for signed-in user", () => request("/matches"), { status: 200 }],
   ["players renders for signed-in user", () => request("/players"), { status: 200 }],
   [
     "adding a player redirects to the list",
@@ -546,7 +546,7 @@ const fullSteps = [
     },
   ],
   ["signout clears session", () => request("/api/auth/signout", { method: "POST" }), { status: 302, location: "/" }],
-  ["dashboard redirects after signout", () => request("/dashboard"), { status: 302, location: "/auth/signin" }],
+  ["history redirects after signout", () => request("/matches"), { status: 302, location: "/auth/signin" }],
   // Account B checks that RLS hides and protects account A's players.
   [
     "signup creates second account",
@@ -678,7 +678,7 @@ const fullSteps = [
 // Read-only checks: a sign-in attempt for an account that does not exist proves the Worker reaches Supabase.
 const productionSteps = [
   ["home renders", () => request("/"), { status: 200 }],
-  ["dashboard redirects anonymous user", () => request("/dashboard"), { status: 302, location: "/auth/signin" }],
+  ["history redirects anonymous user", () => request("/matches"), { status: 302, location: "/auth/signin" }],
   ["players redirects anonymous user", () => request("/players"), { status: 302, location: "/auth/signin" }],
   ["new match redirects anonymous user", () => request("/matches/new"), { status: 302, location: "/auth/signin" }],
   ["signin page renders", () => request("/auth/signin"), { status: 200 }],
