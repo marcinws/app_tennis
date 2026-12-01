@@ -1,5 +1,6 @@
 import { useId, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { AD, chooseProgress, initialProgress, LOSER_CHOICES, wonGameScore } from "@/lib/services/manual-game-score";
 import {
   gameTarget,
   isReachableGameScore,
@@ -26,38 +27,9 @@ interface Props {
 type Mode = "progress" | "won";
 
 const SIDES = ["player", "opponent"] as const;
-// Regular game choices as point counts; 4 stands for AD.
-const LOSER_CHOICES = [0, 1, 2, 3] as const;
-const AD = 4;
-
-// Score with `side` at `points` and the other side at `rivalPoints`.
-function scoreFor(side: Side, points: number, rivalPoints: number): Score {
-  return side === "player" ? { player: points, opponent: rivalPoints } : { player: rivalPoints, opponent: points };
-}
 
 function choiceLabel(points: number): string {
   return points === AD ? "AD" : pointLabel(points);
-}
-
-// In-progress counts from the current score; deuce and advantage fold into 3:3, 4:3 or 3:4.
-function initialProgress(points: Score): Score {
-  const { player, opponent } = points;
-  if (player >= 3 && opponent >= 3) {
-    if (player === opponent) {
-      return { player: 3, opponent: 3 };
-    }
-    return player > opponent ? { player: AD, opponent: 3 } : { player: 3, opponent: AD };
-  }
-  return { player: Math.min(player, 3), opponent: Math.min(opponent, 3) };
-}
-
-// AD needs the other side at 40, so choosing either keeps the pair valid.
-function chooseProgress(score: Score, side: Side, points: number): Score {
-  if (points === AD) {
-    return scoreFor(side, AD, 3);
-  }
-  const rivalPoints = score[other(side)];
-  return scoreFor(side, points, rivalPoints === AD ? 3 : rivalPoints);
 }
 
 function ChoiceButton({ selected, onClick, children }: { selected: boolean; onClick: () => void; children: string }) {
@@ -105,9 +77,8 @@ export default function ManualGameScore({ id, state, withAdvantage, tiebreakTo, 
     score = null;
     description = "Wybierz, kto wygrał gema";
   } else {
-    // From 40 the loser forces deuce: with advantage the winner needs two more points.
     const fromDeuce = loserPoints === 3;
-    score = scoreFor(gameWinner, fromDeuce && withAdvantage ? 5 : 4, loserPoints);
+    score = wonGameScore(gameWinner, loserPoints, withAdvantage);
     const detail = fromDeuce ? (withAdvantage ? "po równowadze" : "przy 40:40") : `40:${pointLabel(loserPoints)}`;
     description = `Gem dla ${names[gameWinner]}, ${detail}`;
   }

@@ -284,20 +284,20 @@ Brak.
 
 #### Automated
 
-- [x] 2.1 Testy jednostkowe przechodzą: `npm test`
-- [x] 2.2 Celowe zepsucie wymogu przewagi w tie-breaku daje czerwony test tie-breaka bez przewag; zmiana cofnięta
-- [x] 2.3 Celowe ustawienie `superTiebreakTo: 10` dla `short_sets` daje czerwony test 3. seta krótkich setów; zmiana cofnięta
-- [x] 2.4 Lint przechodzi: `npm run lint`
+- [x] 2.1 Testy jednostkowe przechodzą: `npm test` — 66901a2
+- [x] 2.2 Celowe zepsucie wymogu przewagi w tie-breaku daje czerwony test tie-breaka bez przewag; zmiana cofnięta — 66901a2
+- [x] 2.3 Celowe ustawienie `superTiebreakTo: 10` dla `short_sets` daje czerwony test 3. seta krótkich setów; zmiana cofnięta — 66901a2
+- [x] 2.4 Lint przechodzi: `npm run lint` — 66901a2
 
 ### Phase 3: Wydzielenie logiki panelu ręcznego wyniku
 
 #### Automated
 
-- [ ] 3.1 Testy jednostkowe przechodzą: `npm test`
-- [ ] 3.2 Typy przechodzą: `npx astro check`
-- [ ] 3.3 Lint przechodzi: `npm run lint`
-- [ ] 3.4 Celowa zmiana `wonGameScore` daje czerwony test serwisu; zmiana cofnięta
+- [x] 3.1 Testy jednostkowe przechodzą: `npm test`
+- [x] 3.2 Typy przechodzą: `npx astro check`
+- [x] 3.3 Lint przechodzi: `npm run lint`
+- [x] 3.4 Celowa zmiana `wonGameScore` daje czerwony test serwisu; zmiana cofnięta
 
 #### Manual
 
-- [ ] 3.5 Panel „Wpisz wynik gema” działa na ekranie meczu jak przed zmianą
+- [x] 3.5 Panel „Wpisz wynik gema” działa na ekranie meczu jak przed zmianą

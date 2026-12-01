@@ -95,7 +95,9 @@ Każdy wiersz to osobny etap wdrożenia z własnym folderem zmiany otwieranym pr
 - **Location**: obok kodu, `src/lib/services/<obszar>.test.ts`; importuj `describe`/`it`/`expect` z `vitest`.
 - **Reference test**: `src/lib/services/scoring.test.ts`.
 - **Run locally**: `npx vitest run src/lib/services/<obszar>.test.ts`.
-- Wzorce sekwencji akcji i niezmiennika cofania: TBD — see §3 Phase 1 (cofanie i poprawność wyniku).
+- **Wyrocznia z reguł, nie z kodu**: oczekiwany wynik i serwującego wpisuj jako literał wyliczony z reguł tenisa, z krótkim komentarzem o rachunku (np. „11 gemów rozegranych, 12. serwuje przeciwnik”). Sekwencje buduj pomocnikami `points`, `games`, `evenGames`, `setAll` z `scoring.test.ts`.
+- **Cofanie**: dla nowej akcji lub granicy stanu dopisz wiersz do tabeli w `describe("replayMatch: undo")` (stan przed, stan po, stan po odcięciu akcji, każdy jako literał). Nigdy nie porównuj `replay(x)` z `replay(x)` dla tego samego wejścia, bo taki test przejdzie przy każdej implementacji.
+- **Logika komponentu**: czyste funkcje z komponentów (np. panel ręcznego wyniku) wydzielaj do `src/lib/services/` i sprawdzaj, że każdy wynik, który mogą zaproponować, przechodzi walidację domeny (`isReachableGameScore`).
 
 ### 6.2 Adding an integration test for the sync queue
 
@@ -116,6 +118,8 @@ Każdy wiersz to osobny etap wdrożenia z własnym folderem zmiany otwieranym pr
 ### 6.6 Per-rollout-phase notes
 
 (Po każdym etapie dopisz 2–3 linie o tym, czego etap nauczył.)
+
+- **Etap 1 (`testing-score-and-undo`)**: cofanie to odcięcie ostatniej akcji i ponowne odtworzenie dziennika, więc jego poprawność zależy wyłącznie od `replayMatch`. Wcześniejsze testy cofania były tautologiczne i nie łapały żadnej regresji. Wszystkie wartości wyliczone z reguł zgodziły się z kodem, a celowe psucie reguł (serwujący po tie-breaku, `switch_server` w tie-breaku, przewaga w tie-breaku, format krótkich setów) za każdym razem dawało czerwony test. Zgłoszenie „cofanie nie przywracało serwującego” nie ma przyczyny w logice wyniku; jeśli wróci, szukaj w synchronizacji (etap 2) albo przeładowaniu (etap 3).
 
 ## 7. What We Deliberately Don't Test
 
