@@ -46,6 +46,7 @@ Aplikacja Astro 7 w trybie SSR (`output: "server"`) z wyspami React 19, Tailwind
 - Trasy API eksportują handlery `GET`/`POST` typu `APIRoute`. Nowe trasy walidują wejście przez `z` z `astro/zod` (bez osobnej zależności `zod`), zamiast rzutować dane formularza `as string` jak w `src/pages/api/auth/*`.
 - Reguły liczenia wyniku i inne czyste funkcje domenowe w `src/lib/services/<obszar>.ts`, bez importów z Astro i Supabase, żeby dało się je testować w izolacji. W `src/lib/` tylko infrastruktura (`supabase.ts`, `utils.ts`). Wspólne typy w `src/types.ts`.
 - Testy funkcji domenowych leżą obok kodu jako `src/lib/services/<obszar>.test.ts` i importują `describe`/`it`/`expect` jawnie z `vitest` (bez globali).
+- Testy integracyjne kolejek synchronizacji leżą w `src/components/hooks/*-store.test.ts`, włączają jsdom docblockiem `// @vitest-environment jsdom` i używają harnessu z `src/test-support/` (prawdziwe trasy na fake'u Supabase, podstawiony tylko `fetch`). Przepis: `context/foundation/test-plan.md` §6.2.
 - Migracje Supabase w `supabase/migrations/` z nazwą `YYYYMMDDHHmmss_krotki_opis.sql`.
 
 ### Środowisko

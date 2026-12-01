@@ -63,7 +63,7 @@ Każdy wiersz to osobny etap wdrożenia z własnym folderem zmiany otwieranym pr
 | Layer                                | Tool                                     | Version               | Notes                                                                                                                                |
 | ------------------------------------ | ---------------------------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
 | unit + integration                   | Vitest                                   | ^5.1.0                | `vitest.config.ts`, środowisko `node`, pliki `src/**/*.test.ts`; 8 plików w `src/lib/services/` (profil bazy: `sparse`)              |
-| integration w przeglądarce (kolejka) | none yet — see Phase 2                   | —                     | Wybór środowiska DOM/pamięci przeglądarki dla Vitest należy do researchu etapu 2                                                     |
+| integration w przeglądarce (kolejka) | Vitest + jsdom                           | jsdom ^30.1.3         | Docblock `// @vitest-environment jsdom` w `src/components/hooks/*-store.test.ts`; harness w `src/test-support/` (patrz §6.2)         |
 | smoke (runtime)                      | `scripts/smoke.mjs` na lokalnym Supabase | Supabase CLI ^2.122.0 | Przepływ logowania, trasy domenowe i izolacja drugiego konta; w CI oraz na produkcji w trybie `SMOKE_MODE=production` (tylko odczyt) |
 | e2e                                  | none yet — see Phase 3                   | —                     | Playwright do dodania przez `/10x-e2e-setup`; potrzebny do wyłączania sieci i przeładowań                                            |
 | accessibility / visual               | none — patrz §7                          | —                     | Świadomie poza zakresem                                                                                                              |
@@ -101,7 +101,14 @@ Każdy wiersz to osobny etap wdrożenia z własnym folderem zmiany otwieranym pr
 
 ### 6.2 Adding an integration test for the sync queue
 
-- TBD — see §3 Phase 2 (utrata i dublowanie punktów przy błędach sieci).
+- **Location**: obok silnika kolejki, `src/components/hooks/<kolejka>-store.test.ts`. Pierwsza linia pliku to `// @vitest-environment jsdom` (prawdziwe `localStorage`, `window`, `document`); reszta testów zostaje w środowisku `node`.
+- **Reference tests**: `src/components/hooks/match-log-store.test.ts` (punkty), `src/components/hooks/match-notes-store.test.ts` (notatki i obserwacje).
+- **Run locally**: `npx vitest run src/components/hooks/match-log-store.test.ts`.
+- **Kolejka prawdziwa, podstawiony tylko `fetch`**: test tworzy prawdziwy silnik (`createMatchLogStore`, `createMatchNotesStore`) i harness `createSyncHarness(seed)` z `src/test-support/sync-harness.ts`. Harness kieruje żądania do prawdziwych handlerów tras na fake'u Supabase w pamięci (`src/test-support/fake-supabase.ts`). W pliku testu zawsze `vi.mock("@/lib/supabase", () => import("@/test-support/fake-supabase"))`, bo prawdziwy moduł importuje `astro:env/server`. W `beforeEach` `vi.useFakeTimers()` i `localStorage.clear()`, w `afterEach` `dispose()`.
+- **Awarie skryptem, nie mockiem**: `harness.script(...)` dla kolejnych żądań albo `harness.setDefault(...)` dla wszystkich, z `fetchScript.offline`, `fetchScript.lostResponse` (trasa zapisuje, odpowiedź ginie), `fetchScript.respond(status, body)` (np. 503 `auth_unavailable`, obce 403 jako HTML), `fetchScript.redirect`. Po każdej akcji `await harness.settle(ms?)`; przy ponawianiu bez końca podaj skończone `ms`.
+- **Asercje zawsze na trzech warstwach**: stan serwera (`harness.fake`: dziennik meczu, wiersze notatek), liczba zapisów (`writes.matches`, `writes.match_notes`, `writes.match_observations`) i `localStorage` (kopia `pending`, `:rejected`, `:discarded` albo brak klucza). Sam status ekranu albo końcowe 200 niczego nie dowodzi. Wartości oczekiwane wpisuj jako literały.
+- **Nowe zapytanie w trasie**: fake rzuca błąd przy każdym nieobsłużonym łańcuchu zapytań. Najpierw dopisz ten łańcuch do `fake-supabase.ts` z tą samą semantyką (CAS, 23505, 23503), dopiero potem test.
+- **Dowód, że test coś chroni**: po napisaniu scenariusza zepsuj jednorazowo w worktree chronioną regułę (np. gałąź „ten sam dziennik” w `log.ts`, obsługę 23505 w trasie notatek), sprawdź, że test jest czerwony, i przywróć plik przez `git checkout --`.
 
 ### 6.3 Adding an e2e test
 
@@ -120,6 +127,11 @@ Każdy wiersz to osobny etap wdrożenia z własnym folderem zmiany otwieranym pr
 (Po każdym etapie dopisz 2–3 linie o tym, czego etap nauczył.)
 
 - **Etap 1 (`testing-score-and-undo`)**: cofanie to odcięcie ostatniej akcji i ponowne odtworzenie dziennika, więc jego poprawność zależy wyłącznie od `replayMatch`. Wcześniejsze testy cofania były tautologiczne i nie łapały żadnej regresji. Wszystkie wartości wyliczone z reguł zgodziły się z kodem, a celowe psucie reguł (serwujący po tie-breaku, `switch_server` w tie-breaku, przewaga w tie-breaku, format krótkich setów) za każdym razem dawało czerwony test. Zgłoszenie „cofanie nie przywracało serwującego” nie ma przyczyny w logice wyniku; jeśli wróci, szukaj w synchronizacji (etap 2) albo przeładowaniu (etap 3).
+- **Etap 2 (`testing-sync-queue-offline`)**:
+  - **Miara „dokładnie raz”.** Punkty to migawka całego dziennika z CAS na `revision`, więc „dokładnie raz” mierzy liczba zapisów po stronie serwera, a nie liczba wierszy ani końcowy status. Utracona odpowiedź daje 1 zapis dzięki gałęzi „ten sam dziennik” w `log.ts`.
+  - **F5 zamknięte.** Testy znalazły i zamknęły F5: 408, 429 i obce 4xx zatrzymywały kolejkę punktów. Teraz są ponawiane, a odrzucenie z listy `LOG_REJECTION_CODES` zostawia log na serwerze.
+  - **Undo po utraconej odpowiedzi.** Kończy się fałszywym konfliktem 409. Dane nie giną, ale użytkownik musi wybrać wersję; zachowanie jest utrwalone testem i czeka na osobną zmianę. To prawdopodobne źródło zgłoszenia o cofaniu z etapu 1.
+  - **Luka w `sentIds`.** Żaden test nie izoluje odczytu `sentIds` z kopii przy starcie kolejki notatek, bo start i tak od razu wysyła głowę kolejki.
 
 ## 7. What We Deliberately Don't Test
 

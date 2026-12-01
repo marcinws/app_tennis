@@ -436,19 +436,19 @@ Brak migracji bazy. Phase 3 zmienia zachowanie klienta dla 408, 429 i obcych 4xx
 
 #### Automated
 
-- [x] 4.1 `npx vitest run src/components/hooks/match-notes-store.test.ts` przechodzi ze wszystkimi 7 scenariuszami
-- [x] 4.2 `npm test`, `npm run lint` i `npx astro check` przechodzą
+- [x] 4.1 `npx vitest run src/components/hooks/match-notes-store.test.ts` przechodzi ze wszystkimi 7 scenariuszami — 0964a6a
+- [x] 4.2 `npm test`, `npm run lint` i `npx astro check` przechodzą — 0964a6a
 
 #### Manual
 
-- [x] 4.3 Celowe zepsucie obsługi 23505 lub reguły obcych 4xx dało czerwony test
+- [x] 4.3 Celowe zepsucie obsługi 23505 lub reguły obcych 4xx dało czerwony test — 0964a6a
 
 ### Phase 5: Dokumentacja wzorca
 
 #### Automated
 
-- [ ] 5.1 `npm run format` nie zmienia plików `.md`
+- [x] 5.1 `npm run format` nie zmienia plików `.md`
 
 #### Manual
 
-- [ ] 5.2 §6.2 da się wykonać jako przepis bez zaglądania do historii zmiany
+- [x] 5.2 §6.2 da się wykonać jako przepis bez zaglądania do historii zmiany
