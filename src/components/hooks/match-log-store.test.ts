@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from "vitest";
 import { storageKey } from "@/lib/services/match-sync";
 import type { MatchAction } from "@/lib/services/scoring";
 import { createSyncHarness, fetchScript, reload, type SyncHarness } from "@/test-support/sync-harness";
@@ -19,12 +19,15 @@ const S: MatchAction = { type: "switch_server" };
 
 let harness: SyncHarness;
 let store: ReturnType<typeof createMatchLogStore>;
+let consoleError: MockInstance<typeof console.error>;
 
 beforeEach(() => {
   vi.useFakeTimers();
   localStorage.clear();
   // The store logs every failed request; the tests assert its effects instead.
-  vi.spyOn(console, "error").mockImplementation(() => undefined);
+  consoleError = vi.spyOn(console, "error").mockImplementation(() => undefined);
+  // The route logs every 4xx it returns; log.test.ts asserts that line.
+  vi.spyOn(console, "warn").mockImplementation(() => undefined);
   harness = createSyncHarness({
     matches: [
       {
@@ -438,5 +441,105 @@ describe("match log store with the real log route", () => {
     expect(harness.fake.writes.matches).toBe(1);
     expect(phoneCopy()).toBeNull();
     expect(store.getSnapshot().status).toEqual({ kind: "saved" });
+  });
+
+  describe("client errors (Phase 3, F5)", () => {
+    function stalledLogs() {
+      return consoleError.mock.calls.filter(([message]) => message === "Match log sync stalled on a client error");
+    }
+
+    // Catches: a timeout, a rate limit or a foreign 4xx page stopping the queue as if the log were wrong.
+    it.each([
+      ["a foreign 403 page", fetchScript.respond(403, "<html><body>Forbidden</body></html>"), "http_403"],
+      ["429", fetchScript.respond(429, null), "http_429"],
+      ["408", fetchScript.respond(408, null), "http_408"],
+    ])("keeps the copy and retries on %s, then saves once", async (_name, failure, detail) => {
+      harness.script(failure, failure, failure);
+      store.start();
+      store.record(P);
+      await harness.settle();
+
+      expect(harness.requests).toHaveLength(1);
+      expect(store.getSnapshot().status).toEqual({ kind: "error", detail });
+      expect(phoneCopy()).toEqual({ version: 1, actions: [P], baseRevision: 0, pending: true });
+      expect(harness.fake.writes.matches).toBe(0);
+
+      await harness.settle(1000);
+      expect(harness.requests).toHaveLength(2);
+      await harness.settle(2000);
+      expect(harness.requests).toHaveLength(3);
+      expect(store.getSnapshot().status).toEqual({ kind: "error", detail });
+      expect(phoneCopy()).toEqual({ version: 1, actions: [P], baseRevision: 0, pending: true });
+      expect(harness.fake.writes.matches).toBe(0);
+
+      // The route is back for the fourth attempt.
+      await harness.settle(4000);
+      expect(harness.requests).toHaveLength(4);
+      expect(harness.fake.match(MATCH_ID)).toMatchObject({ events: [P], revision: 1 });
+      expect(harness.fake.writes.matches).toBe(1);
+      expect(phoneCopy()).toBeNull();
+      expect(store.getSnapshot().status).toEqual({ kind: "saved" });
+    });
+
+    // Catches: a queue stalled on a client error that leaves no trace, or a log line on every retry.
+    it("logs a stalled queue once per retry series and again after a save and a new action", async () => {
+      const forbidden = fetchScript.respond(403, "<html><body>Forbidden</body></html>");
+      harness.script(forbidden, forbidden, forbidden);
+      store.start();
+      store.record(P);
+      await harness.settle(1000 + 2000);
+
+      expect(harness.requests).toHaveLength(3);
+      expect(stalledLogs()).toEqual([
+        ["Match log sync stalled on a client error", { matchId: MATCH_ID, status: 403, reason: "http_403" }],
+      ]);
+
+      await harness.settle(4000);
+      expect(store.getSnapshot().status).toEqual({ kind: "saved" });
+      expect(stalledLogs()).toHaveLength(1);
+
+      harness.script(fetchScript.respond(429, null));
+      store.record(O);
+      await harness.settle();
+
+      expect(stalledLogs()).toHaveLength(2);
+      expect(stalledLogs()[1]).toEqual([
+        "Match log sync stalled on a client error",
+        { matchId: MATCH_ID, status: 429, reason: "http_429" },
+      ]);
+
+      await harness.settle(1000);
+      expect(harness.fake.match(MATCH_ID)).toMatchObject({ events: [P, O], revision: 2 });
+      expect(stalledLogs()).toHaveLength(2);
+    });
+
+    // Catches: a log the route refuses being retried forever, or its copy being dropped.
+    it("stops as rejected on the route's 400 invalid_game_score, keeps the copy and resumes on the next action", async () => {
+      // No game can stand at 5:2: it was won at 4:2 already.
+      const impossible: MatchAction = { type: "game_score", player: 5, opponent: 2 };
+      store.start();
+      store.record(impossible);
+      await harness.settle();
+
+      expect(harness.requests.map((request) => request.script)).toEqual(["pass"]);
+      expect(store.getSnapshot().status).toEqual({ kind: "rejected", detail: "invalid_game_score" });
+      expect(phoneCopy()).toEqual({ version: 1, actions: [impossible], baseRevision: 0, pending: true });
+      expect(harness.fake.writes.matches).toBe(0);
+
+      // Neither `online` nor time resumes a rejected log.
+      goOnline();
+      await harness.settle(60_000);
+      expect(harness.requests).toHaveLength(1);
+      expect(store.getSnapshot().status).toEqual({ kind: "rejected", detail: "invalid_game_score" });
+
+      store.undo();
+      await harness.settle();
+
+      expect(harness.requests).toHaveLength(2);
+      expect(harness.fake.match(MATCH_ID)).toMatchObject({ events: [], revision: 1 });
+      expect(harness.fake.writes.matches).toBe(1);
+      expect(phoneCopy()).toBeNull();
+      expect(store.getSnapshot().status).toEqual({ kind: "saved" });
+    });
   });
 });

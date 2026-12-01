@@ -1,6 +1,7 @@
-import type { APIRoute } from "astro";
+import type { APIContext, APIRoute } from "astro";
 import { z } from "astro/zod";
 import { createClient } from "@/lib/supabase";
+import type { LogRejectionCode } from "@/lib/services/match-sync";
 import { type FirstServer, isMatchFormatId } from "@/lib/services/matches";
 import { extendsActions, parseMatchActions, replayMatch, sameActions } from "@/lib/services/scoring";
 
@@ -26,6 +27,25 @@ function json(body: unknown, status: number) {
   return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 }
 
+function clip(value: string | undefined): string | null {
+  return value === undefined ? null : value.slice(0, 64);
+}
+
+// Every client error goes through here, so the reason a phone's log was refused is in the server log.
+// The match id is logged as received (clipped, so an oversized path cannot bloat the log); the log itself is not.
+function rejected(context: APIContext, code: LogRejectionCode, status: number) {
+  // eslint-disable-next-line no-console -- no error tracker yet; the server log is the only place this rejection is visible
+  console.warn("Rejected a match log request", {
+    route: "log",
+    method: context.request.method,
+    matchId: clip(context.params.id),
+    userId: context.locals.user?.id ?? null,
+    error: code,
+    status,
+  });
+  return json({ error: code }, status);
+}
+
 function saveFailed(message: string, cause: unknown) {
   // eslint-disable-next-line no-console -- no error tracker yet; the server log is the only place this failure is visible
   console.error(message, cause);
@@ -36,13 +56,13 @@ function saveFailed(message: string, cause: unknown) {
 export const PUT: APIRoute = async (context) => {
   const parsedId = matchIdSchema.safeParse(context.params.id);
   if (!parsedId.success) {
-    return json({ error: "match_not_found" }, 404);
+    return rejected(context, "match_not_found", 404);
   }
   const id = parsedId.data;
 
   const contentLength = context.request.headers.get("Content-Length");
   if (contentLength !== null && Number(contentLength) > MAX_BODY_BYTES) {
-    return json({ error: "payload_too_large" }, 413);
+    return rejected(context, "payload_too_large", 413);
   }
 
   let rawBody: unknown;
@@ -50,16 +70,16 @@ export const PUT: APIRoute = async (context) => {
     rawBody = await context.request.json();
   } catch {
     // Malformed JSON is a client error; the 400 below is the handling.
-    return json({ error: "invalid_body" }, 400);
+    return rejected(context, "invalid_body", 400);
   }
   const parsedBody = logBodySchema.safeParse(rawBody);
   if (!parsedBody.success) {
-    return json({ error: "invalid_body" }, 400);
+    return rejected(context, "invalid_body", 400);
   }
   const baseRevision = parsedBody.data.base_revision;
   const parsedLog = parseMatchActions(parsedBody.data.events);
   if (!parsedLog.ok) {
-    return json({ error: "invalid_log" }, 400);
+    return rejected(context, "invalid_log", 400);
   }
   const actions = parsedLog.actions;
 
@@ -79,7 +99,7 @@ export const PUT: APIRoute = async (context) => {
     return saveFailed("Failed to load match for log save", readError);
   }
   if (!match) {
-    return json({ error: "match_not_found" }, 404);
+    return rejected(context, "match_not_found", 404);
   }
   if (!isMatchFormatId(match.format)) {
     return saveFailed("Stored match has an unknown format", { id, format: match.format });
@@ -90,7 +110,7 @@ export const PUT: APIRoute = async (context) => {
     actions,
   );
   if (!replay.ok) {
-    return json({ error: replay.error }, 400);
+    return rejected(context, replay.error, 400);
   }
 
   const { data: saved, error: updateError } = await supabase
@@ -119,7 +139,7 @@ export const PUT: APIRoute = async (context) => {
     return saveFailed("Failed to reread match log after a revision mismatch", rereadError);
   }
   if (!current) {
-    return json({ error: "match_not_found" }, 404);
+    return rejected(context, "match_not_found", 404);
   }
   const stored = parseMatchActions(current.events);
   if (!stored.ok) {
@@ -156,7 +176,7 @@ export const PUT: APIRoute = async (context) => {
       return saveFailed("Failed to reread match log after a lost extension race", latestError);
     }
     if (!latest) {
-      return json({ error: "match_not_found" }, 404);
+      return rejected(context, "match_not_found", 404);
     }
     const latestActions = parseMatchActions(latest.events);
     if (!latestActions.ok) {

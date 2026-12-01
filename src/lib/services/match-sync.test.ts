@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   chooseInitialLog,
   interpretSyncResponse,
+  LOG_REJECTION_CODES,
   parseStoredLog,
   retryDelayMs,
   serializeStoredLog,
@@ -127,10 +128,48 @@ describe("interpretSyncResponse", () => {
     expect(interpretSyncResponse({ kind: "http", status, body: { error } })).toEqual({ kind: "rejected", error });
   });
 
-  it.each([403, 415])("reads %i without an error code as rejected with the status", (status) => {
+  // Every client-error code the log route returns; only these prove the log itself is wrong.
+  const routeCodes = [
+    "match_not_found",
+    "payload_too_large",
+    "invalid_body",
+    "invalid_log",
+    "action_after_match_end",
+    "invalid_game_score",
+  ];
+
+  it("lists exactly the log route's rejection codes", () => {
+    expect(LOG_REJECTION_CODES).toEqual(routeCodes);
+  });
+
+  it.each(routeCodes)("reads 400 with the route code %s as rejected", (error) => {
+    expect(interpretSyncResponse({ kind: "http", status: 400, body: { error } })).toEqual({ kind: "rejected", error });
+  });
+
+  // Requirement change (plan, Phase 3): a client error without a route code says nothing about the log,
+  // e.g. a WAF block or a platform page, so the queue retries instead of stopping.
+  it.each([403, 415])("reads %i without an error code as retry with the status", (status) => {
     expect(interpretSyncResponse({ kind: "http", status, body: null })).toEqual({
-      kind: "rejected",
-      error: `http_${status}`,
+      kind: "retry",
+      reason: `http_${status}`,
+    });
+  });
+
+  it("reads a 4xx with a code the route does not return as retry", () => {
+    expect(interpretSyncResponse({ kind: "http", status: 403, body: { error: "forbidden" } })).toEqual({
+      kind: "retry",
+      reason: "forbidden",
+    });
+  });
+
+  it.each([408, 429])("reads %i as retry, even with a route code", (status) => {
+    expect(interpretSyncResponse({ kind: "http", status, body: null })).toEqual({
+      kind: "retry",
+      reason: `http_${status}`,
+    });
+    expect(interpretSyncResponse({ kind: "http", status, body: { error: "invalid_log" } })).toEqual({
+      kind: "retry",
+      reason: "invalid_log",
     });
   });
 

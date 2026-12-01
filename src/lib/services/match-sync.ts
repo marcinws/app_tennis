@@ -81,6 +81,23 @@ export function chooseInitialLog(local: StoredMatchLog | null, server: ServerMat
   return { version: 1, actions: server.actions, baseRevision: server.revision, pending: false };
 }
 
+// Every client-error code the log route returns. Only these prove the log itself is wrong; the route
+// types its rejections with LogRejectionCode, so the two lists cannot drift.
+export const LOG_REJECTION_CODES = [
+  "match_not_found",
+  "payload_too_large",
+  "invalid_body",
+  "invalid_log",
+  "action_after_match_end",
+  "invalid_game_score",
+] as const;
+
+export type LogRejectionCode = (typeof LOG_REJECTION_CODES)[number];
+
+function isLogRejectionCode(value: unknown): value is LogRejectionCode {
+  return typeof value === "string" && (LOG_REJECTION_CODES as readonly string[]).includes(value);
+}
+
 function errorCode(body: unknown, status: number): string {
   return isRecord(body) && typeof body.error === "string" ? body.error : `http_${status}`;
 }
@@ -113,9 +130,18 @@ export function interpretSyncResponse(response: SyncResponse): SyncOutcome {
   if (status === 401) {
     return { kind: "unauthorized" };
   }
-  // A retry cannot fix any other client error.
+  // A timeout or a rate limit passes; stopping the queue for it would leave the points unsaved.
+  if (status === 408 || status === 429) {
+    return { kind: "retry", reason: errorCode(body, status) };
+  }
   if (status >= 400 && status < 500) {
-    return { kind: "rejected", error: errorCode(body, status) };
+    // Only a route code proves the log itself is wrong, so only then does the queue stop.
+    if (isRecord(body) && isLogRejectionCode(body.error)) {
+      return { kind: "rejected", error: body.error };
+    }
+    // Any other client error (a WAF block, an HTML 404 after a deploy, a platform 413) says nothing
+    // about the log, so the queue keeps the copy and retries.
+    return { kind: "retry", reason: errorCode(body, status) };
   }
   return { kind: "retry", reason: errorCode(body, status) };
 }

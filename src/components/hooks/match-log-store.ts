@@ -49,6 +49,8 @@ export function createMatchLogStore(matchId: string, server: ServerMatchLog) {
   // Set by unauthorized, rejected and conflict; cleared by the next action or a reload.
   let stopped = false;
   let attempt = 0;
+  // Set once a retry series stalled on a client error was logged; cleared by a save or a new action.
+  let stallLogged = false;
   // Each start() gets a new generation; responses from an older one are dropped.
   let generation = 0;
   let inFlight = false;
@@ -153,6 +155,7 @@ export function createMatchLogStore(matchId: string, server: ServerMatchLog) {
     switch (outcome.kind) {
       case "saved": {
         attempt = 0;
+        stallLogged = false;
         // Actions recorded while the request was in flight still need a save.
         const unchanged = sameActions(log.actions, sent.actions);
         if (unchanged) {
@@ -185,6 +188,17 @@ export function createMatchLogStore(matchId: string, server: ServerMatchLog) {
         emit();
         return;
       case "retry":
+        // A client error that did not come from the log route stalls the queue until it clears;
+        // logged once per retry series, not on every retry.
+        if (!stallLogged && response.kind === "http" && response.status >= 400 && response.status < 500) {
+          stallLogged = true;
+          // eslint-disable-next-line no-console -- no error tracker yet; the status line also shows it
+          console.error("Match log sync stalled on a client error", {
+            matchId,
+            status: response.status,
+            reason: outcome.reason,
+          });
+        }
         syncStatus =
           outcome.reason === "network_error" ? { kind: "waiting" } : { kind: "error", detail: outcome.reason };
         emit();
@@ -215,6 +229,7 @@ export function createMatchLogStore(matchId: string, server: ServerMatchLog) {
     // A new action is the user's retry after unauthorized or rejected.
     stopped = false;
     attempt = 0;
+    stallLogged = false;
     // "Zapisano" means the server has the log, which a new action makes untrue.
     syncStatus = { kind: "waiting" };
     emit();
