@@ -2,7 +2,7 @@
   "package": "@przeprogramowani/10x-cli",
   "version": "1.31.0",
   "manifestVersion": 3,
-  "lastApplied": "2026-10-30T10:36:38.555Z",
+  "lastApplied": "2026-12-01T09:21:38.337Z",
   "lessonId": "m3l5",
   "course": "10xdevs4",
   "tool": "claude-code",
@@ -296,6 +296,22 @@
           "references/test-plan-schema.md": "4969dc97be7cb32abd9789e3ff1e3d0e4b95e1180d23dd0a656031591eb421a3"
         }
       },
+      "10x-new-plan": {
+        "files": [
+          "SKILL.md"
+        ],
+        "contentHashes": {
+          "SKILL.md": "337f23a4c97e013ffd2d80bdf1c684fae4b9731de362a0b9eb56f0a03149aff5"
+        }
+      },
+      "10x-new-research": {
+        "files": [
+          "SKILL.md"
+        ],
+        "contentHashes": {
+          "SKILL.md": "a64fd71f2b32a65789a05f4e1bd11ccd2245a251e79d28b63df8962ed029a7d7"
+        }
+      },
       "10x-tdd": {
         "files": [
           "SKILL.md",
@@ -316,8 +332,8 @@
           "references/other-harnesses.md"
         ],
         "contentHashes": {
-          "SKILL.md": "526c5f494a2c572e4ceca3b32bbf7f87603d2f9b7258467a53b46e83645e7ba5",
-          "references/anthropic.md": "4356ba3905e6bfbd73caeef23aea16c0bc75304697a7868bcad8240510a43e36",
+          "SKILL.md": "588a325593fd35a56bab25dbdc7477575e7f8af0eb94aa662660fb530cf2b078",
+          "references/anthropic.md": "ea76ece725fa417e4763229e999395fe359cb58dcc54938bfe32e051163b3da8",
           "references/codex.md": "fc7392fdf85555dc452ad4f7a39d5cd3cc17ef5bc25122d5e6b9025da7d35203",
           "references/copilot.md": "a0a96a5ac439a603c9d588a86a18f19d67ba5f1413935d8f3e01fe18b42c855b",
           "references/cursor.md": "5341f03e519d47ba4e77abb7f68ebca3036831598663a18191db432d4183d6cd",
@@ -1766,7 +1782,7 @@
       "installedManifestHash": "11d85eaf9ca2fe01249cc24a43f5b6aca196b16fb79576a3d3a29bc08ba9863d"
     },
     "m3l1": {
-      "appliedAt": "2026-10-30T10:30:12.039Z",
+      "appliedAt": "2026-12-01T09:21:19.535Z",
       "skills": {
         "10x-idea-check": {
           "files": [
@@ -1935,6 +1951,16 @@
             "SKILL.md",
             "references/test-plan-schema.md"
           ]
+        },
+        "10x-new-plan": {
+          "files": [
+            "SKILL.md"
+          ]
+        },
+        "10x-new-research": {
+          "files": [
+            "SKILL.md"
+          ]
         }
       },
       "prompts": [
@@ -1951,11 +1977,11 @@
         "courseRules": true,
         "rules": true
       },
-      "installedReleaseId": "r-5a881691e49bc76caa8246859885fd0f6213df0a3841d25e221fa9294a2b4673",
-      "installedManifestHash": "11d85eaf9ca2fe01249cc24a43f5b6aca196b16fb79576a3d3a29bc08ba9863d"
+      "installedReleaseId": "r-75b2f5248dc4fb09c82cf0d917b335627abacf5796ae27cc42667af18fe5b346",
+      "installedManifestHash": "e3a109d71a1e07423e6285992a83f4555bcbaab925ad85ea3e3b759132f19afb"
     },
     "m3l2": {
-      "appliedAt": "2026-10-30T10:31:01.486Z",
+      "appliedAt": "2026-12-01T09:21:24.093Z",
       "skills": {
         "10x-idea-check": {
           "files": [
@@ -2130,6 +2156,16 @@
             "SKILL.md",
             "references/progress-format.md"
           ]
+        },
+        "10x-new-plan": {
+          "files": [
+            "SKILL.md"
+          ]
+        },
+        "10x-new-research": {
+          "files": [
+            "SKILL.md"
+          ]
         }
       },
       "prompts": [
@@ -2147,11 +2183,11 @@
         "courseRules": true,
         "rules": true
       },
-      "installedReleaseId": "r-5a881691e49bc76caa8246859885fd0f6213df0a3841d25e221fa9294a2b4673",
-      "installedManifestHash": "11d85eaf9ca2fe01249cc24a43f5b6aca196b16fb79576a3d3a29bc08ba9863d"
+      "installedReleaseId": "r-75b2f5248dc4fb09c82cf0d917b335627abacf5796ae27cc42667af18fe5b346",
+      "installedManifestHash": "e3a109d71a1e07423e6285992a83f4555bcbaab925ad85ea3e3b759132f19afb"
     },
     "m3l3": {
-      "appliedAt": "2026-10-30T10:33:56.962Z",
+      "appliedAt": "2026-12-01T09:21:28.513Z",
       "skills": {
         "10x-idea-check": {
           "files": [
@@ -2336,6 +2372,16 @@
             "references/cursor.md",
             "references/other-harnesses.md"
           ]
+        },
+        "10x-new-plan": {
+          "files": [
+            "SKILL.md"
+          ]
+        },
+        "10x-new-research": {
+          "files": [
+            "SKILL.md"
+          ]
         }
       },
       "prompts": [
@@ -2353,11 +2399,11 @@
         "courseRules": true,
         "rules": true
       },
-      "installedReleaseId": "r-5a881691e49bc76caa8246859885fd0f6213df0a3841d25e221fa9294a2b4673",
-      "installedManifestHash": "11d85eaf9ca2fe01249cc24a43f5b6aca196b16fb79576a3d3a29bc08ba9863d"
+      "installedReleaseId": "r-75b2f5248dc4fb09c82cf0d917b335627abacf5796ae27cc42667af18fe5b346",
+      "installedManifestHash": "e3a109d71a1e07423e6285992a83f4555bcbaab925ad85ea3e3b759132f19afb"
     },
     "m3l4": {
-      "appliedAt": "2026-10-30T10:34:38.606Z",
+      "appliedAt": "2026-12-01T09:21:33.364Z",
       "skills": {
         "10x-idea-check": {
           "files": [
@@ -2563,6 +2609,16 @@
             "references/mocking-external-apis.md",
             "references/seed-test-pattern.md"
           ]
+        },
+        "10x-new-plan": {
+          "files": [
+            "SKILL.md"
+          ]
+        },
+        "10x-new-research": {
+          "files": [
+            "SKILL.md"
+          ]
         }
       },
       "prompts": [
@@ -2580,11 +2636,11 @@
         "courseRules": true,
         "rules": true
       },
-      "installedReleaseId": "r-5a881691e49bc76caa8246859885fd0f6213df0a3841d25e221fa9294a2b4673",
-      "installedManifestHash": "11d85eaf9ca2fe01249cc24a43f5b6aca196b16fb79576a3d3a29bc08ba9863d"
+      "installedReleaseId": "r-75b2f5248dc4fb09c82cf0d917b335627abacf5796ae27cc42667af18fe5b346",
+      "installedManifestHash": "e3a109d71a1e07423e6285992a83f4555bcbaab925ad85ea3e3b759132f19afb"
     },
     "m3l5": {
-      "appliedAt": "2026-10-30T10:36:38.555Z",
+      "appliedAt": "2026-12-01T09:21:38.337Z",
       "skills": {
         "10x-idea-check": {
           "files": [
@@ -2800,6 +2856,16 @@
             "references/runtime-probes.md",
             "scripts/fake-ingest.mjs"
           ]
+        },
+        "10x-new-plan": {
+          "files": [
+            "SKILL.md"
+          ]
+        },
+        "10x-new-research": {
+          "files": [
+            "SKILL.md"
+          ]
         }
       },
       "prompts": [
@@ -2817,8 +2883,8 @@
         "courseRules": true,
         "rules": true
       },
-      "installedReleaseId": "r-5a881691e49bc76caa8246859885fd0f6213df0a3841d25e221fa9294a2b4673",
-      "installedManifestHash": "11d85eaf9ca2fe01249cc24a43f5b6aca196b16fb79576a3d3a29bc08ba9863d"
+      "installedReleaseId": "r-75b2f5248dc4fb09c82cf0d917b335627abacf5796ae27cc42667af18fe5b346",
+      "installedManifestHash": "e3a109d71a1e07423e6285992a83f4555bcbaab925ad85ea3e3b759132f19afb"
     }
   },
   "managedRules": {
