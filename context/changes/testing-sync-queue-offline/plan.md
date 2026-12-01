@@ -400,25 +400,25 @@ Brak migracji bazy. Phase 3 zmienia zachowanie klienta dla 408, 429 i obcych 4xx
 
 #### Automated
 
-- [x] 1.1 `npm test` przechodzi, w tym dwa nowe testy dymne i wszystkie dotychczasowe testy
-- [x] 1.2 `npm run lint` przechodzi bez nowych błędów
-- [x] 1.3 `npx astro check` przechodzi
-- [x] 1.4 `npm run build` przechodzi
+- [x] 1.1 `npm test` przechodzi, w tym dwa nowe testy dymne i wszystkie dotychczasowe testy — f79fe76
+- [x] 1.2 `npm run lint` przechodzi bez nowych błędów — f79fe76
+- [x] 1.3 `npx astro check` przechodzi — f79fe76
+- [x] 1.4 `npm run build` przechodzi — f79fe76
 
 #### Manual
 
-- [x] 1.5 Na `npm run dev` zapis punktu, cofnięcie, dodanie i usunięcie notatki działają jak przed refaktorem
+- [x] 1.5 Na `npm run dev` zapis punktu, cofnięcie, dodanie i usunięcie notatki działają jak przed refaktorem — f79fe76
 
 ### Phase 2: Kolejka punktów — dokładnie raz i błędy przejściowe
 
 #### Automated
 
-- [ ] 2.1 `npx vitest run src/components/hooks/match-log-store.test.ts` przechodzi ze wszystkimi 11 scenariuszami
-- [ ] 2.2 `npm test`, `npm run lint` i `npx astro check` przechodzą
+- [x] 2.1 `npx vitest run src/components/hooks/match-log-store.test.ts` przechodzi ze wszystkimi 11 scenariuszami
+- [x] 2.2 `npm test`, `npm run lint` i `npx astro check` przechodzą
 
 #### Manual
 
-- [ ] 2.3 Celowe zepsucie `sameActions` w store i gałęzi „ten sam dziennik” w `log.ts` dało czerwony test
+- [x] 2.3 Celowe zepsucie `sameActions` w store i gałęzi „ten sam dziennik” w `log.ts` dało czerwony test
 
 ### Phase 3: Reguła 4xx dla punktów (F5)
 
