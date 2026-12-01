@@ -216,12 +216,6 @@ describe("replayMatch: server", () => {
     expect(order).toEqual(["player", "player", "opponent", "opponent"]);
     expect(replay([...tiebreak, ...points("player", 6)]).server).toBe("player");
   });
-
-  it("restores the previous state when the last action is dropped", () => {
-    const before = [...evenGames(6), ...points("player", 2)];
-    expect(replay([...before, ...points("opponent", 1)].slice(0, -1))).toEqual(replay(before));
-    expect(replay([...before, switchServer].slice(0, -1))).toEqual(replay(before));
-  });
 });
 
 describe("parseMatchActions", () => {
@@ -429,12 +423,6 @@ describe("replayMatch: game_score", () => {
   it("rejects game_score after the match end", () => {
     const actions = [...games("player", 12), gameScore(1, 0)];
     expect(replayMatch(setup, actions)).toEqual({ ok: false, error: "action_after_match_end", index: 48 });
-  });
-
-  it("restores the previous state when the entry is dropped", () => {
-    const before = [...games("player", 1), ...points("opponent", 1)];
-    expect(replay([...before, gameScore(3, 2)].slice(0, -1))).toEqual(replay(before));
-    expect(replay([...before, gameScore(4, 2)].slice(0, -1))).toEqual(replay(before));
   });
 });
 
@@ -669,5 +657,308 @@ describe("replayMatch: super tie-break", () => {
       manual: false,
       setScore: { player: 0, opponent: 1 },
     });
+  });
+});
+
+// Fields of the state that undo must restore, with history reduced to its length.
+type UndoView = Omit<MatchState, "history"> & { historyLength: number };
+
+function undoView(state: MatchState): UndoView {
+  const { history, ...rest } = state;
+  return { ...rest, historyLength: history.length };
+}
+
+const zero = { player: 0, opponent: 0 };
+const sixLove = { player: 6, opponent: 0, tiebreak: null, superTiebreak: false };
+
+// Expected values come from the rules, not from replayMatch: with the player serving first,
+// odd games (counted across sets) are served by the player and even games by the opponent;
+// a tie-break is started by the server of its game and served A, B, B, A, A, ...
+describe("replayMatch: undo", () => {
+  it.each<{
+    name: string;
+    matchSetup?: MatchSetup;
+    before: MatchAction[];
+    action: MatchAction;
+    expectedBefore: UndoView;
+    expectedAfter: UndoView;
+    lastGameManual?: boolean;
+  }>([
+    {
+      // 40:0 in game 1, served by the player; the point ends it and game 2 goes to the opponent.
+      name: "a: a point ending the game",
+      before: points("player", 3),
+      action: { type: "point", winner: "player" },
+      expectedBefore: {
+        sets: [],
+        games: zero,
+        points: { player: 3, opponent: 0 },
+        inTiebreak: false,
+        tiebreakTo: 7,
+        superTiebreak: false,
+        server: "player",
+        winner: null,
+        historyLength: 0,
+      },
+      expectedAfter: {
+        sets: [],
+        games: { player: 1, opponent: 0 },
+        points: zero,
+        inTiebreak: false,
+        tiebreakTo: 7,
+        superTiebreak: false,
+        server: "opponent",
+        winner: null,
+        historyLength: 1,
+      },
+    },
+    {
+      // 5 games played, so the opponent serves game 6; winning it closes the set 6:0 and game 7 is the player's.
+      name: "b: a point ending the set",
+      before: [...games("player", 5), ...points("player", 3)],
+      action: { type: "point", winner: "player" },
+      expectedBefore: {
+        sets: [],
+        games: { player: 5, opponent: 0 },
+        points: { player: 3, opponent: 0 },
+        inTiebreak: false,
+        tiebreakTo: 7,
+        superTiebreak: false,
+        server: "opponent",
+        winner: null,
+        historyLength: 5,
+      },
+      expectedAfter: {
+        sets: [sixLove],
+        games: zero,
+        points: zero,
+        inTiebreak: false,
+        tiebreakTo: 7,
+        superTiebreak: false,
+        server: "player",
+        winner: null,
+        historyLength: 6,
+      },
+    },
+    {
+      // 12 games played, so the player starts the tie-break (game 13). Point 12 at 6:5 is served
+      // A, B, B, A, A, B, B, A, A, B, B, A -> player. The tie-break counts as game 13, so game 14 is the opponent's.
+      name: "c: a point ending the set tie-break",
+      before: [...evenGames(6), ...points("player", 6), ...points("opponent", 5)],
+      action: { type: "point", winner: "player" },
+      expectedBefore: {
+        sets: [],
+        games: { player: 6, opponent: 6 },
+        points: { player: 6, opponent: 5 },
+        inTiebreak: true,
+        tiebreakTo: 7,
+        superTiebreak: false,
+        server: "player",
+        winner: null,
+        historyLength: 12,
+      },
+      expectedAfter: {
+        sets: [{ player: 7, opponent: 6, tiebreak: { player: 7, opponent: 5 }, superTiebreak: false }],
+        games: zero,
+        points: zero,
+        inTiebreak: false,
+        tiebreakTo: 7,
+        superTiebreak: false,
+        server: "opponent",
+        winner: null,
+        historyLength: 13,
+      },
+    },
+    {
+      // 11 games played, so the opponent serves game 12 at 6:5; winning it gives 6:6 and a tie-break
+      // started by the player, who serves game 13.
+      name: "d: a point opening the tie-break",
+      before: [...evenGames(5), ...games("player", 1), ...points("opponent", 3)],
+      action: { type: "point", winner: "opponent" },
+      expectedBefore: {
+        sets: [],
+        games: { player: 6, opponent: 5 },
+        points: { player: 0, opponent: 3 },
+        inTiebreak: false,
+        tiebreakTo: 7,
+        superTiebreak: false,
+        server: "opponent",
+        winner: null,
+        historyLength: 11,
+      },
+      expectedAfter: {
+        sets: [],
+        games: { player: 6, opponent: 6 },
+        points: zero,
+        inTiebreak: true,
+        tiebreakTo: 7,
+        superTiebreak: false,
+        server: "player",
+        winner: null,
+        historyLength: 12,
+      },
+    },
+    {
+      // 11 games played (6:0, 5:0), so the opponent serves game 12; winning it ends the match 2:0 in sets.
+      // The server still alternates after the last game, so the player would serve game 13.
+      name: "e: a point ending the match",
+      before: [...games("player", 11), ...points("player", 3)],
+      action: { type: "point", winner: "player" },
+      expectedBefore: {
+        sets: [sixLove],
+        games: { player: 5, opponent: 0 },
+        points: { player: 3, opponent: 0 },
+        inTiebreak: false,
+        tiebreakTo: 7,
+        superTiebreak: false,
+        server: "opponent",
+        winner: null,
+        historyLength: 11,
+      },
+      expectedAfter: {
+        sets: [sixLove, sixLove],
+        games: zero,
+        points: zero,
+        inTiebreak: false,
+        tiebreakTo: 7,
+        superTiebreak: false,
+        server: "player",
+        winner: "player",
+        historyLength: 12,
+      },
+    },
+    {
+      // The player starts the tie-break, so point 2 is the opponent's; switch_server makes the opponent
+      // the starter, so point 2 becomes the player's.
+      name: "f: switch_server in a tie-break",
+      before: [...evenGames(6), ...points("player", 1)],
+      action: switchServer,
+      expectedBefore: {
+        sets: [],
+        games: { player: 6, opponent: 6 },
+        points: { player: 1, opponent: 0 },
+        inTiebreak: true,
+        tiebreakTo: 7,
+        superTiebreak: false,
+        server: "opponent",
+        winner: null,
+        historyLength: 12,
+      },
+      expectedAfter: {
+        sets: [],
+        games: { player: 6, opponent: 6 },
+        points: { player: 1, opponent: 0 },
+        inTiebreak: true,
+        tiebreakTo: 7,
+        superTiebreak: false,
+        server: "player",
+        winner: null,
+        historyLength: 12,
+      },
+    },
+    {
+      // Game 2 is served by the opponent; the entry 2:4 ends it for the opponent, so game 3 is the player's.
+      name: "g: game_score ending the game",
+      before: [...games("player", 1), ...points("opponent", 1)],
+      action: gameScore(2, 4),
+      expectedBefore: {
+        sets: [],
+        games: { player: 1, opponent: 0 },
+        points: { player: 0, opponent: 1 },
+        inTiebreak: false,
+        tiebreakTo: 7,
+        superTiebreak: false,
+        server: "opponent",
+        winner: null,
+        historyLength: 1,
+      },
+      expectedAfter: {
+        sets: [],
+        games: { player: 1, opponent: 1 },
+        points: zero,
+        inTiebreak: false,
+        tiebreakTo: 7,
+        superTiebreak: false,
+        server: "player",
+        winner: null,
+        historyLength: 2,
+      },
+      lastGameManual: true,
+    },
+    {
+      // 11 games played (6:0, 0:5), so the opponent serves game 12; winning it makes 1:1 in sets and
+      // opens the super tie-break to 10, started by the player as the next server.
+      name: "h: a point opening the super tie-break",
+      matchSetup: superTiebreak,
+      before: [...games("player", 6), ...games("opponent", 5), ...points("opponent", 3)],
+      action: { type: "point", winner: "opponent" },
+      expectedBefore: {
+        sets: [sixLove],
+        games: { player: 0, opponent: 5 },
+        points: { player: 0, opponent: 3 },
+        inTiebreak: false,
+        tiebreakTo: 7,
+        superTiebreak: false,
+        server: "opponent",
+        winner: null,
+        historyLength: 11,
+      },
+      expectedAfter: {
+        sets: [sixLove, { player: 0, opponent: 6, tiebreak: null, superTiebreak: false }],
+        games: zero,
+        points: zero,
+        inTiebreak: true,
+        tiebreakTo: 10,
+        superTiebreak: true,
+        server: "player",
+        winner: null,
+        historyLength: 12,
+      },
+    },
+  ])("$name", ({ matchSetup = setup, before, action, expectedBefore, expectedAfter, lastGameManual }) => {
+    expect(expectedAfter).not.toEqual(expectedBefore);
+
+    expect(undoView(replay(before, matchSetup))).toEqual(expectedBefore);
+
+    const after = replay([...before, action], matchSetup);
+    expect(undoView(after)).toEqual(expectedAfter);
+    if (lastGameManual !== undefined) {
+      expect(after.history.at(-1)?.manual).toBe(lastGameManual);
+    }
+
+    expect(undoView(replay([...before, action].slice(0, -1), matchSetup))).toEqual(expectedBefore);
+  });
+
+  it("leaves an earlier result unchanged after replaying a longer log", () => {
+    // Points, switch_server and game_score in regular games, a tie-break with switch_server and
+    // game_score, then a few games of the next set.
+    const log: MatchAction[] = [
+      ...points("player", 2),
+      switchServer,
+      ...points("opponent", 1),
+      gameScore(4, 2),
+      ...points("opponent", 4),
+      ...evenGames(5),
+      ...points("player", 3),
+      switchServer,
+      ...points("opponent", 2),
+      gameScore(6, 6),
+      ...points("player", 2),
+      ...games("opponent", 2),
+      ...points("player", 1),
+      gameScore(3, 3),
+    ];
+    // 1:1 after two games, 6:6 after evenGames(5), tie-break 8:6 after the entry 6:6 and two points.
+    expect(replay(log).sets).toEqual([
+      { player: 7, opponent: 6, tiebreak: { player: 8, opponent: 6 }, superTiebreak: false },
+    ]);
+
+    for (let length = 0; length <= log.length; length++) {
+      const prefix = replay(log.slice(0, length));
+      const snapshot = structuredClone(prefix);
+      const full = replay(log);
+      expect(prefix, `prefix of ${length}`).toEqual(snapshot);
+      expect(full.history.slice(0, prefix.history.length), `prefix of ${length}`).toEqual(prefix.history);
+    }
   });
 });
