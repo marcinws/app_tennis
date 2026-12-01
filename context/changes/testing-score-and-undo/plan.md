@@ -274,20 +274,20 @@ Brak.
 
 #### Automated
 
-- [x] 1.1 Testy jednostkowe przechodzą: `npm test`
-- [x] 1.2 Celowe zepsucie zmiany serwującego po tie-breaku daje czerwony scenariusz „c”; zmiana cofnięta
-- [x] 1.3 Celowe zepsucie `switch_server` w tie-breaku daje czerwony scenariusz „f”; zmiana cofnięta
-- [x] 1.4 `scoring.test.ts` nie zawiera już wzorca `.slice(0, -1))).toEqual(replay(`
-- [x] 1.5 Lint przechodzi: `npm run lint`
+- [x] 1.1 Testy jednostkowe przechodzą: `npm test` — 5f83a35
+- [x] 1.2 Celowe zepsucie zmiany serwującego po tie-breaku daje czerwony scenariusz „c”; zmiana cofnięta — 5f83a35
+- [x] 1.3 Celowe zepsucie `switch_server` w tie-breaku daje czerwony scenariusz „f”; zmiana cofnięta — 5f83a35
+- [x] 1.4 `scoring.test.ts` nie zawiera już wzorca `.slice(0, -1))).toEqual(replay(` — 5f83a35
+- [x] 1.5 Lint przechodzi: `npm run lint` — 5f83a35
 
 ### Phase 2: Uzupełnienie kombinacji formatów
 
 #### Automated
 
-- [ ] 2.1 Testy jednostkowe przechodzą: `npm test`
-- [ ] 2.2 Celowe zepsucie wymogu przewagi w tie-breaku daje czerwony test tie-breaka bez przewag; zmiana cofnięta
-- [ ] 2.3 Celowe ustawienie `superTiebreakTo: 10` dla `short_sets` daje czerwony test 3. seta krótkich setów; zmiana cofnięta
-- [ ] 2.4 Lint przechodzi: `npm run lint`
+- [x] 2.1 Testy jednostkowe przechodzą: `npm test`
+- [x] 2.2 Celowe zepsucie wymogu przewagi w tie-breaku daje czerwony test tie-breaka bez przewag; zmiana cofnięta
+- [x] 2.3 Celowe ustawienie `superTiebreakTo: 10` dla `short_sets` daje czerwony test 3. seta krótkich setów; zmiana cofnięta
+- [x] 2.4 Lint przechodzi: `npm run lint`
 
 ### Phase 3: Wydzielenie logiki panelu ręcznego wyniku
 

@@ -157,6 +157,32 @@ describe("replayMatch: set", () => {
       { player: 6, opponent: 7, tiebreak: { player: 6, opponent: 8 }, superTiebreak: false },
     ]);
   });
+
+  it("needs a 2-point lead in a tie-break without advantage in games", () => {
+    // The tie-break is always played with advantage, whatever the game format.
+    const sixAll = [...evenGames(6), ...points("player", 6), ...points("opponent", 6)];
+    const sevenSix = replay([...sixAll, ...points("player", 1)], noAdvantage);
+    expect(sevenSix).toMatchObject({ inTiebreak: true, points: { player: 7, opponent: 6 }, sets: [] });
+    const state = replay([...sixAll, ...points("player", 2)], noAdvantage);
+    expect(state.sets).toEqual([
+      { player: 7, opponent: 6, tiebreak: { player: 8, opponent: 6 }, superTiebreak: false },
+    ]);
+  });
+
+  it("plays a tie-break in the third set", () => {
+    // 6:0, 0:6 and 6:6 take 24 games, so the player serves game 25 and starts the tie-break.
+    const thirdSet = [...games("player", 6), ...games("opponent", 6), ...evenGames(6)];
+    const tiebreak = replay(thirdSet);
+    expect(tiebreak).toMatchObject({ inTiebreak: true, superTiebreak: false, tiebreakTo: 7, server: "player" });
+    const state = replay([...thirdSet, ...points("player", 7)]);
+    expect(state.winner).toBe("player");
+    expect(state.sets[2]).toEqual({
+      player: 7,
+      opponent: 6,
+      tiebreak: { player: 7, opponent: 0 },
+      superTiebreak: false,
+    });
+  });
 });
 
 describe("replayMatch: match", () => {
@@ -565,6 +591,59 @@ describe("replayMatch: short sets", () => {
     const state = replay([...deuce, ...points("player", 1)], { ...shortSets, withAdvantage: false });
     expect(state.games).toEqual({ player: 1, opponent: 0 });
   });
+
+  it("serves the tie-break at 4:4 in the order A, B, B, A, A", () => {
+    // 8 games served P, O, ..., O, so the player serves game 9 and starts the tie-break.
+    const order = [0, 1, 2, 3, 4].map(
+      (count) => replay([...evenGames(4), ...points("player", count)], shortSets).server,
+    );
+    expect(order).toEqual(["player", "opponent", "opponent", "player", "player"]);
+    // The receiver of the first tie-break point serves the next game.
+    expect(replay([...evenGames(4), ...points("player", 7)], shortSets).server).toBe("opponent");
+  });
+
+  it("plays a full third set at 1:1 in sets, not a super tie-break", () => {
+    // 4:0 and 0:4 take 8 games, so the player serves game 9.
+    const state = replay([...games("player", 4), ...games("opponent", 4)], shortSets);
+    expect(state).toMatchObject({
+      winner: null,
+      inTiebreak: false,
+      superTiebreak: false,
+      games: { player: 0, opponent: 0 },
+      server: "player",
+    });
+    expect(state.sets).toEqual([
+      { player: 4, opponent: 0, tiebreak: null, superTiebreak: false },
+      { player: 0, opponent: 4, tiebreak: null, superTiebreak: false },
+    ]);
+    const won = replay([...games("player", 4), ...games("opponent", 4), ...games("player", 4)], shortSets);
+    expect(won.winner).toBe("player");
+    expect(won.sets).toHaveLength(3);
+  });
+
+  it("validates a tie-break game_score at 4:4 against a target of 7", () => {
+    const state = replay([...evenGames(4), gameScore(7, 5)], shortSets);
+    expect(state.sets).toEqual([
+      { player: 5, opponent: 4, tiebreak: { player: 7, opponent: 5 }, superTiebreak: false },
+    ]);
+    // 8 games of 4 points each come before the entry.
+    expect(replayMatch(shortSets, [...evenGames(4), gameScore(8, 5)])).toEqual({
+      ok: false,
+      error: "invalid_game_score",
+      index: 32,
+    });
+  });
+
+  it("needs a 2-point lead in the tie-break without advantage in games", () => {
+    const noAdvantageShort: MatchSetup = { ...shortSets, withAdvantage: false };
+    const sixAll = [...evenGames(4), ...points("player", 6), ...points("opponent", 6)];
+    const sevenSix = replay([...sixAll, ...points("player", 1)], noAdvantageShort);
+    expect(sevenSix).toMatchObject({ inTiebreak: true, points: { player: 7, opponent: 6 }, sets: [] });
+    const state = replay([...sixAll, ...points("player", 2)], noAdvantageShort);
+    expect(state.sets).toEqual([
+      { player: 5, opponent: 4, tiebreak: { player: 8, opponent: 6 }, superTiebreak: false },
+    ]);
+  });
 });
 
 describe("replayMatch: super tie-break", () => {
@@ -594,6 +673,12 @@ describe("replayMatch: super tie-break", () => {
     const state = replay([...nineAll, ...points("player", 1)], superTiebreak);
     expect(state.winner).toBeNull();
     expect(state.points).toEqual({ player: 10, opponent: 9 });
+  });
+
+  it("needs a 2-point lead without advantage in games", () => {
+    const nineAll = [...setAll, ...points("player", 9), ...points("opponent", 9)];
+    const state = replay([...nineAll, ...points("player", 1)], { ...superTiebreak, withAdvantage: false });
+    expect(state).toMatchObject({ winner: null, inTiebreak: true, points: { player: 10, opponent: 9 } });
   });
 
   it.each([
@@ -657,6 +742,23 @@ describe("replayMatch: super tie-break", () => {
       manual: false,
       setScore: { player: 0, opponent: 1 },
     });
+  });
+});
+
+describe("replayMatch: mixed sequences", () => {
+  it("records the switched server of a game ended by game_score", () => {
+    // switch_server gives game 1 to the opponent; the entry ends it, so the player serves game 2.
+    const state = replay([switchServer, gameScore(4, 0)]);
+    expect(state.history[0]).toMatchObject({ server: "opponent", winner: "player", manual: true });
+    expect(state.server).toBe("player");
+  });
+
+  it("makes the opponent start the tie-break on switch_server before its first point", () => {
+    const tiebreak = [...evenGames(6), switchServer];
+    const order = [0, 1, 2, 3].map((count) => replay([...tiebreak, ...points("player", count)]).server);
+    expect(order).toEqual(["opponent", "player", "player", "opponent"]);
+    const state = replay([...tiebreak, ...points("player", 7)]);
+    expect(state.history.at(-1)).toMatchObject({ tiebreak: true, server: "opponent", winner: "player" });
   });
 });
 
