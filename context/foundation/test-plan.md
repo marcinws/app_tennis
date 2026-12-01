@@ -1,0 +1,136 @@
+# Test Plan
+
+> Phased test rollout for this project. Strategy is frozen at the top
+> (§1–§5); cookbook patterns at the bottom (§6) fill in as phases ship.
+> Read before writing any new test.
+>
+> Refresh: re-run `/10x-test-plan --refresh` when stale (see §8).
+>
+> Last updated: 2026-12-01
+
+## 1. Strategy
+
+Testy w tym projekcie przestrzegają trzech zasad, od których nie ma wyjątków:
+
+1. **Koszt × sygnał.** Wygrywa najtańszy test, który daje rzeczywisty sygnał dla danego ryzyka. Nie przenoś testu do e2e tylko dlatego, że e2e „wydaje się bezpieczniejsze”. Nie nakładaj modelu wizji na deterministyczny diff, który już wykrywa regresję.
+2. **Obawy użytkownika są pełnoprawnym dowodem.** Ryzyka zakotwiczone w „autor boi się X, a awaria ujawniłaby się gdzieś w <obszar>” mają taką samą wagę jak linie PRD i dane hot-spotów.
+3. **Ryzyka to scenariusze, nie miejsca w kodzie.** Ten plan opisuje, _co może zawieść_ i _dlaczego uważamy to za prawdopodobne_, na podstawie dokumentów, wywiadu i _sygnału_ z kodu (częstotliwość zmian, struktura, baza testów). NIE twierdzi, że wie, która linia odpowiada za awarię. Tę wiedzę wytwarza `/10x-research` w każdym etapie wdrożenia. Gdy plan i research nie zgadzają się co do miejsca awarii, rozstrzyga research.
+
+Zakres hot-spotów użyty do oceny prawdopodobieństwa: `src/`, `supabase/migrations/`, `scripts/` (bez dokumentacji, `context/`, `.claude/`, buildu i lockfile'ów; 46 commitów w ciągu 30 dni do 2026-12-01).
+
+## 2. Risk Map
+
+Najważniejsze scenariusze awarii, przed którymi projekt musi się chronić, w kolejności wpływ × prawdopodobieństwo. Kolumna Source podaje _dowód, który wyniósł ryzyko na listę_, nigdy plik jako „miejsce awarii” (patrz §1, zasada 3).
+
+| #   | Risk (failure scenario)                                                                                                                                         | Impact | Likelihood | Source (evidence — not anchor)                                                                                                                                                                                 |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Cofnięcie ostatniej akcji (punkt, ręczny wynik gema, poprawka serwującego) nie przywraca dokładnie wcześniejszego stanu, zwłaszcza serwującego                  | High   | High       | interview Q2 (cofanie nie przywracało serwującego); PRD FR-008, FR-010                                                                                                                                         |
+| 2   | Punkty zapisane bez sieci przepadają albo dublują się po powrocie sieci, po przeładowaniu w trybie offline albo przy odpowiedzi 4xx/5xx/503 `auth_unavailable`  | High   | High       | interview Q3, Q4; PRD FR-011 i Guardrails; archive `2026-11-26-notes-queue-drops-on-any-4xx`, `2026-11-27-auth-outage-looks-signed-out`; hot-spot dir `src/components/match/` (15 zmian/30d)                   |
+| 3   | Po serii punktów, ręcznych wyników gemów i przejść (tie-break, super tie-break, krótkie sety, gemy bez przewag) ekran pokazuje zły wynik albo złego serwującego | High   | Medium     | interview Q1; PRD FR-004, FR-007, FR-010 i Business Logic; hot-spot dir `src/lib/services/` (46 zmian/30d)                                                                                                     |
+| 4   | Po przeładowaniu lub ponownym otwarciu trwającego meczu stan (wynik, serwujący, liczba punktów) różni się od stanu sprzed przeładowania                         | High   | Medium     | interview Q3; roadmap S-03 Unknowns (dwa telefony jednego konta); hot-spot dir `src/pages/matches/` (13 zmian/30d)                                                                                             |
+| 5   | Wdrożenie przechodzi produkcyjny smoke, choć migracja nie trafiła na produkcję, więc nowa funkcja zwraca 500                                                    | High   | Medium     | `lessons.md` „Migracja potwierdzona przed merge” (trzy razy z rzędu); `lessons.md` „Ustawienia projektu Supabase poza repo”; produkcyjny smoke tylko czyta (CLAUDE.md)                                         |
+| 6   | (niezaufane dane) Serwer przyjmuje dziennik zdarzeń albo wynik gema, który klient by odrzucił, i zapisuje mecz w niemożliwym stanie                             | Medium | Medium     | PRD FR-007 (odrzucanie wyników niezgodnych z formatem); CLAUDE.md (walidacja wejścia przez `astro/zod`); hot-spot dir `src/pages/api/` (25 zmian/30d)                                                          |
+| 7   | (nadużycie) Inne konto odczytuje lub zmienia mecze, notatki albo obserwacje właściciela                                                                         | High   | Low        | PRD NFR (mecze i notatki widzi wyłącznie właściciel); 10 migracji z uprawnieniami i RLS; `lessons.md` „Uprawnienia tylko na kolumny z formularza”; smoke w CI już sprawdza około 20 przypadków z drugim kontem |
+
+### Risk Response Guidance
+
+| Risk | What would prove protection                                                                                                                  | Must challenge                                                   | Context `/10x-research` must ground                                                                                           | Likely cheapest layer                                               | Anti-pattern to avoid                                                                                |
+| ---- | -------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| #1   | Dla każdego rodzaju akcji stan po „wykonaj, potem cofnij” jest równy stanowi sprzed akcji: wynik, serwujący, lista gemów                     | „Cofnięcie przywraca wynik, więc przywraca też serwującego”      | Jak powstaje stan po cofnięciu (odtworzenie dziennika czy odwrócenie zmiany) i jak traktowana jest poprawka serwującego       | unit (niezmiennik na sekwencjach akcji)                             | Asercja tylko na wyniku, bez serwującego; oczekiwany stan wyliczony tą samą funkcją, którą testujemy |
+| #2   | Każdy punkt zapisany bez sieci trafia na serwer dokładnie raz; błąd przejściowy nie usuwa wpisu z kolejki, a odrzucenie trwałe zostawia ślad | „Końcowy status 200 znaczy, że nic nie zginęło”                  | Gdzie kolejka trzyma wpisy, reguły ponawiania i usuwania dla każdej klasy odpowiedzi, jak serwer rozpoznaje duplikaty         | integracja (kolejka z podstawionym `fetch` i pamięcią przeglądarki) | Mockowanie samej kolejki; tylko szczęśliwa ścieżka; niesprawdzanie liczby zapisów po stronie serwera |
+| #3   | Wynik i serwujący po każdej sekwencji zgadzają się z regułami tenisa z PRD we wszystkich 6 wariantach formatu                                | „Istniejące testy liczenia przechodzą, więc wynik jest dobry”    | Które przejścia i kombinacje (format × przewagi × ręczny gem × poprawka serwującego) nie są pokryte                           | unit (tabele scenariuszy z wartościami z reguł)                     | Problem wyroczni: oczekiwane wartości przepisane z implementacji zamiast z reguł tenisa              |
+| #4   | Przeładowanie strony w trakcie meczu, z siecią i bez niej, pokazuje ten sam wynik, serwującego i liczbę punktów                              | „Dane są na serwerze, więc ekran po przeładowaniu będzie zgodny” | Skąd ekran bierze stan po przeładowaniu i co wygrywa przy niezgodności telefonu z serwerem                                    | e2e (prawdziwa przeglądarka z wyłączaniem sieci)                    | E2E dla przypadków, które wykryje test integracyjny kolejki                                          |
+| #5   | Wdrożenie kodu, który wymaga niewypchniętej migracji, zostaje zatrzymane przed produkcją albo wycofane                                       | „Zielony produkcyjny smoke znaczy, że produkcja działa”          | Czy CI może sprawdzić stan migracji na produkcji i czy produkcyjny smoke może bezpiecznie dotknąć tabel domenowych bez zapisu | bramka CI                                                           | Ręczna checklista zamiast automatycznej bramki                                                       |
+| #6   | Trasa odrzuca niemożliwe zdarzenia i wyniki gemów niezgodne z formatem odpowiedzią 4xx i niczego nie zapisuje                                | „Klient waliduje, więc serwer nie musi”                          | Czy każda trasa meczu waliduje wejście i czy serwer sprawdza zgodność z formatem, a nie tylko kształt danych                  | unit (walidacja wejścia) i przypadki w smoke                        | Testowanie walidacji formularza w przeglądarce zamiast trasy                                         |
+| #7   | Cudze konto dostaje 403/404 albo nic nie zmienia na każdej tabeli z danymi meczu, także przez bezpośrednie wywołania Data API                | „Endpoint sprawdza zalogowanie, więc sprawdza też właściciela”   | Czy każda tabela i uprawnienie z migracji ma przypadek drugiego konta w smoke                                                 | smoke (już istnieje; rozszerzać przy nowej tabeli)                  | Powielanie istniejącego smoke w Vitest                                                               |
+
+## 3. Phased Rollout
+
+Każdy wiersz to osobny etap wdrożenia z własnym folderem zmiany otwieranym przez `/10x-new`. Status przechodzi przez wartości ze słownika poniżej; orkiestrator aktualizuje go, gdy artefakty pojawiają się na dysku.
+
+| #   | Phase name                                   | Goal (one line)                                                                                | Risks covered     | Test types             | Status        | Change folder                             |
+| --- | -------------------------------------------- | ---------------------------------------------------------------------------------------------- | ----------------- | ---------------------- | ------------- | ----------------------------------------- |
+| 1   | Poprawność wyniku i cofania                  | Udowodnić, że wynik i serwujący zgadzają się z regułami, a każda akcja jest w pełni odwracalna | #1, #3            | unit                   | change opened | `context/changes/testing-score-and-undo/` |
+| 2   | Kolejka synchronizacji bez sieci             | Udowodnić, że punkty nie giną ani się nie dublują przy błędach sieci i serwera                 | #2                | integration            | not started   | —                                         |
+| 3   | E2E: offline i przeładowanie w trakcie meczu | Udowodnić w prawdziwej przeglądarce, że brak sieci i przeładowanie zachowują stan meczu        | #2, #4            | e2e                    | not started   | —                                         |
+| 4   | Granica serwera: walidacja i izolacja kont   | Udowodnić, że serwer odrzuca niemożliwe dane, a smoke pokrywa każdą tabelę z danymi meczu      | #6, #7            | unit + smoke           | not started   | —                                         |
+| 5   | Bramki jakości                               | Zatrzymać wdrożenie bez migracji i utrwalić etapy 1–4 w hookach agenta i CI                    | #5, cross-cutting | gates + post-edit hook | not started   | —                                         |
+
+**Status vocabulary:** `not started` → `change opened` → `researched` → `planned` → `implementing` → `complete`.
+
+## 4. Stack
+
+| Layer                                | Tool                                     | Version               | Notes                                                                                                                                |
+| ------------------------------------ | ---------------------------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| unit + integration                   | Vitest                                   | ^5.1.0                | `vitest.config.ts`, środowisko `node`, pliki `src/**/*.test.ts`; 8 plików w `src/lib/services/` (profil bazy: `sparse`)              |
+| integration w przeglądarce (kolejka) | none yet — see Phase 2                   | —                     | Wybór środowiska DOM/pamięci przeglądarki dla Vitest należy do researchu etapu 2                                                     |
+| smoke (runtime)                      | `scripts/smoke.mjs` na lokalnym Supabase | Supabase CLI ^2.122.0 | Przepływ logowania, trasy domenowe i izolacja drugiego konta; w CI oraz na produkcji w trybie `SMOKE_MODE=production` (tylko odczyt) |
+| e2e                                  | none yet — see Phase 3                   | —                     | Playwright do dodania przez `/10x-e2e-setup`; potrzebny do wyłączania sieci i przeładowań                                            |
+| accessibility / visual               | none — patrz §7                          | —                     | Świadomie poza zakresem                                                                                                              |
+
+**Stack grounding tools (current session):**
+
+- Docs: none — w sesji nie ma Context7 ani MCP z dokumentacją frameworków (tylko dokumentacja API Claude, nieistotna tutaj); wersje wzięte z `package.json` i `vitest.config.ts`; checked: 2026-12-01
+- Search: WebSearch dostępny, Exa.ai not available in current session — nie użyto, bo zalecenia opierają się na lokalnej konfiguracji; checked: 2026-12-01
+- Runtime/browser: Claude in Chrome i wbudowana przeglądarka dostępne; Playwright MCP not available in current session — możliwe użycie do eksploracji w etapie 3, nie jako zamiennik testów Playwright; checked: 2026-12-01
+- Provider/platform: GitHub przez `gh` (stan CI i wdrożeń); Supabase i Cloudflare MCP not available in current session — bramka migracji w etapie 5 musi korzystać z Supabase CLI; checked: 2026-12-01
+
+## 5. Quality Gates
+
+| Gate                                                 | Where                  | Required?                                       | Catches                                        |
+| ---------------------------------------------------- | ---------------------- | ----------------------------------------------- | ---------------------------------------------- |
+| lint + typecheck (`npm run lint`, `npx astro check`) | pre-commit (lint) + CI | required                                        | dryf składni i typów                           |
+| unit (`npm test`)                                    | CI                     | required; zakres rośnie po §3 Phase 1 i Phase 4 | regresje reguł wyniku, cofania i walidacji     |
+| integration kolejki                                  | CI                     | required after §3 Phase 2                       | utrata i dublowanie punktów przy błędach sieci |
+| e2e offline i przeładowanie                          | CI on PR               | required after §3 Phase 3                       | rozjazd stanu meczu w prawdziwej przeglądarce  |
+| smoke z drugim kontem                                | CI (lokalny Supabase)  | required                                        | wyciek danych między kontami, zepsute trasy    |
+| production smoke + auto-rollback                     | po wdrożeniu na `main` | required                                        | błędy środowiska produkcyjnego                 |
+| migracje na produkcji przed wdrożeniem               | CI przed `deploy`      | required after §3 Phase 5                       | kod wdrożony bez swojej migracji               |
+| post-edit hook                                       | local (agent loop)     | recommended after §3 Phase 5                    | regresje w chwili edycji                       |
+
+## 6. Cookbook Patterns
+
+### 6.1 Adding a unit test
+
+- **Location**: obok kodu, `src/lib/services/<obszar>.test.ts`; importuj `describe`/`it`/`expect` z `vitest`.
+- **Reference test**: `src/lib/services/scoring.test.ts`.
+- **Run locally**: `npx vitest run src/lib/services/<obszar>.test.ts`.
+- Wzorce sekwencji akcji i niezmiennika cofania: TBD — see §3 Phase 1 (cofanie i poprawność wyniku).
+
+### 6.2 Adding an integration test for the sync queue
+
+- TBD — see §3 Phase 2 (utrata i dublowanie punktów przy błędach sieci).
+
+### 6.3 Adding an e2e test
+
+- TBD — see §3 Phase 3 (offline i przeładowanie w trakcie meczu).
+
+### 6.4 Adding a test for a new API endpoint or table
+
+- TBD — see §3 Phase 4 (odrzucanie niemożliwych danych, przypadek drugiego konta w `scripts/smoke.mjs`).
+
+### 6.5 Adding a quality gate
+
+- TBD — see §3 Phase 5 (wdrożenie bez migracji).
+
+### 6.6 Per-rollout-phase notes
+
+(Po każdym etapie dopisz 2–3 linie o tym, czego etap nauczył.)
+
+## 7. What We Deliberately Don't Test
+
+- **Wygląd ekranów: testy wizualne i snapshoty** — zmieniają się przy każdej poprawce układu i nie wykrywają błędów wyniku ani synchronizacji. Re-evaluate if zepsuty układ ekranu meczu uniemożliwi zapis punktów. (Source: Phase 2 interview Q5.)
+- **Czas reakcji poniżej 200 ms** — zapis lokalny w telefonie spełnia wymaganie, a test wydajności nie dałby taniego sygnału; sprawdzane ręcznie na telefonie. Re-evaluate if pojawią się zgłoszenia opóźnień. (Source: challenger pass, PRD NFR.)
+
+## 8. Freshness Ledger
+
+- Strategy (§1–§5) last reviewed: 2026-12-01
+- Stack versions last verified: 2026-12-01
+- AI-native tool references last verified: 2026-12-01
+
+Refresh (`/10x-test-plan --refresh`) when:
+
+- a new top-3 risk surfaces from the roadmap or archive,
+- a recommended tool's `checked:` date is older than three months,
+- the project's tech stack changes (new framework, new test runner),
+- §7 negative-space no longer matches what the team believes.
