@@ -447,8 +447,8 @@ Brak migracji bazy. Phase 3 zmienia zachowanie klienta dla 408, 429 i obcych 4xx
 
 #### Automated
 
-- [x] 5.1 `npm run format` nie zmienia plików `.md`
+- [x] 5.1 `npm run format` nie zmienia plików `.md` — fd79305
 
 #### Manual
 
-- [x] 5.2 §6.2 da się wykonać jako przepis bez zaglądania do historii zmiany
+- [x] 5.2 §6.2 da się wykonać jako przepis bez zaglądania do historii zmiany — fd79305
