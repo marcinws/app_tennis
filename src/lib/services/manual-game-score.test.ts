@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 
-import { AD, LOSER_CHOICES, chooseProgress, initialProgress, wonGameScore } from "./manual-game-score";
+import {
+  AD,
+  LOSER_CHOICES,
+  chooseProgress,
+  clampLoserPoints,
+  initialProgress,
+  isFromDeuce,
+  progressChoices,
+  wonGameScore,
+} from "./manual-game-score";
 import { gameTarget, isReachableGameScore, other, type Score, type Side } from "./scoring";
 
 const SIDES = ["player", "opponent"] as const;
@@ -45,8 +54,38 @@ describe("initialProgress", () => {
       { player: 2, opponent: 1 },
       { player: 2, opponent: 1 },
     ],
+    // Deuce reached exactly, advantage by one point, and 40 against 15.
+    [
+      { player: 3, opponent: 3 },
+      { player: 3, opponent: 3 },
+    ],
+    [
+      { player: 4, opponent: 3 },
+      { player: 4, opponent: 3 },
+    ],
+    [
+      { player: 3, opponent: 1 },
+      { player: 3, opponent: 1 },
+    ],
   ])("folds %j into %j", (points, expected) => {
     expect(initialProgress(points)).toEqual(expected);
+  });
+});
+
+describe("clampLoserPoints", () => {
+  it.each([
+    [0, 0],
+    [2, 2],
+    [3, 3],
+    [5, 3],
+  ])("caps %i at %i", (points, expected) => {
+    expect(clampLoserPoints(points)).toBe(expected);
+  });
+});
+
+describe("isFromDeuce", () => {
+  it("is true only for a loser at 40", () => {
+    expect(LOSER_CHOICES.filter((points) => isFromDeuce(points))).toEqual([3]);
   });
 });
 
@@ -76,7 +115,7 @@ describe("wonGameScore", () => {
 
 describe.each([true, false])("panel choices with advantage %s", (withAdvantage) => {
   const { target, lead } = gameTarget(false, 7, withAdvantage);
-  const choices: number[] = withAdvantage ? [...LOSER_CHOICES, AD] : [...LOSER_CHOICES];
+  const choices = progressChoices(withAdvantage);
 
   it.each(SIDES)("every won game for %s is reachable and won", (winner) => {
     for (const loserPoints of LOSER_CHOICES) {

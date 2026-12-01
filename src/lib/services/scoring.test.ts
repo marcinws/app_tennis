@@ -776,6 +776,9 @@ const sixLove = { player: 6, opponent: 0, tiebreak: null, superTiebreak: false }
 // Expected values come from the rules, not from replayMatch: with the player serving first,
 // odd games (counted across sets) are served by the player and even games by the opponent;
 // a tie-break is started by the server of its game and served A, B, B, A, A, ...
+// Undo drops the last action and replays the rest, so the state after undo is replay(before).
+// The guarantee is therefore the two independent literals: before matches the rules, and the
+// action changes it exactly as the rules say. Comparing replay(before) with itself proves nothing.
 describe("replayMatch: undo", () => {
   it.each<{
     name: string;
@@ -784,7 +787,8 @@ describe("replayMatch: undo", () => {
     action: MatchAction;
     expectedBefore: UndoView;
     expectedAfter: UndoView;
-    lastGameManual?: boolean;
+    // The game the action closed: its server, winner and whether its score was entered.
+    lastGame?: { server: Side; winner: Side; manual: boolean };
   }>([
     {
       // 40:0 in game 1, served by the player; the point ends it and game 2 goes to the opponent.
@@ -813,6 +817,7 @@ describe("replayMatch: undo", () => {
         winner: null,
         historyLength: 1,
       },
+      lastGame: { server: "player", winner: "player", manual: false },
     },
     {
       // 5 games played, so the opponent serves game 6; winning it closes the set 6:0 and game 7 is the player's.
@@ -841,6 +846,7 @@ describe("replayMatch: undo", () => {
         winner: null,
         historyLength: 6,
       },
+      lastGame: { server: "opponent", winner: "player", manual: false },
     },
     {
       // 12 games played, so the player starts the tie-break (game 13). Point 12 at 6:5 is served
@@ -870,6 +876,7 @@ describe("replayMatch: undo", () => {
         winner: null,
         historyLength: 13,
       },
+      lastGame: { server: "player", winner: "player", manual: false },
     },
     {
       // 11 games played, so the opponent serves game 12 at 6:5; winning it gives 6:6 and a tie-break
@@ -899,6 +906,7 @@ describe("replayMatch: undo", () => {
         winner: null,
         historyLength: 12,
       },
+      lastGame: { server: "opponent", winner: "opponent", manual: false },
     },
     {
       // 11 games played (6:0, 5:0), so the opponent serves game 12; winning it ends the match 2:0 in sets.
@@ -928,6 +936,7 @@ describe("replayMatch: undo", () => {
         winner: "player",
         historyLength: 12,
       },
+      lastGame: { server: "opponent", winner: "player", manual: false },
     },
     {
       // The player starts the tie-break, so point 2 is the opponent's; switch_server makes the opponent
@@ -985,7 +994,7 @@ describe("replayMatch: undo", () => {
         winner: null,
         historyLength: 2,
       },
-      lastGameManual: true,
+      lastGame: { server: "opponent", winner: "opponent", manual: true },
     },
     {
       // 11 games played (6:0, 0:5), so the opponent serves game 12; winning it makes 1:1 in sets and
@@ -1016,19 +1025,18 @@ describe("replayMatch: undo", () => {
         winner: null,
         historyLength: 12,
       },
+      lastGame: { server: "opponent", winner: "opponent", manual: false },
     },
-  ])("$name", ({ matchSetup = setup, before, action, expectedBefore, expectedAfter, lastGameManual }) => {
+  ])("$name", ({ matchSetup = setup, before, action, expectedBefore, expectedAfter, lastGame }) => {
     expect(expectedAfter).not.toEqual(expectedBefore);
 
     expect(undoView(replay(before, matchSetup))).toEqual(expectedBefore);
 
     const after = replay([...before, action], matchSetup);
     expect(undoView(after)).toEqual(expectedAfter);
-    if (lastGameManual !== undefined) {
-      expect(after.history.at(-1)?.manual).toBe(lastGameManual);
+    if (lastGame !== undefined) {
+      expect(after.history.at(-1)).toMatchObject(lastGame);
     }
-
-    expect(undoView(replay([...before, action].slice(0, -1), matchSetup))).toEqual(expectedBefore);
   });
 
   it("leaves an earlier result unchanged after replaying a longer log", () => {

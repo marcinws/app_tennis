@@ -1,6 +1,16 @@
 import { useId, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { AD, chooseProgress, initialProgress, LOSER_CHOICES, wonGameScore } from "@/lib/services/manual-game-score";
+import {
+  AD,
+  chooseProgress,
+  clampLoserPoints,
+  initialProgress,
+  isFromDeuce,
+  progressChoices,
+  LOSER_CHOICES,
+  type LoserPoints,
+  wonGameScore,
+} from "@/lib/services/manual-game-score";
 import {
   gameTarget,
   isReachableGameScore,
@@ -51,7 +61,7 @@ export default function ManualGameScore({ id, state, withAdvantage, tiebreakTo, 
   const [mode, setMode] = useState<Mode>("progress");
   const [progress, setProgress] = useState<Score>(() => initialProgress(state.points));
   const [gameWinner, setGameWinner] = useState<Side | null>(null);
-  const [loserPoints, setLoserPoints] = useState(0);
+  const [loserPoints, setLoserPoints] = useState<LoserPoints>(0);
   const [tiebreak, setTiebreak] = useState<Score>(state.points);
 
   const { target, lead } = gameTarget(state.inTiebreak, tiebreakTo, withAdvantage);
@@ -77,7 +87,7 @@ export default function ManualGameScore({ id, state, withAdvantage, tiebreakTo, 
     score = null;
     description = "Wybierz, kto wygrał gema";
   } else {
-    const fromDeuce = loserPoints === 3;
+    const fromDeuce = isFromDeuce(loserPoints);
     score = wonGameScore(gameWinner, loserPoints, withAdvantage);
     const detail = fromDeuce ? (withAdvantage ? "po równowadze" : "przy 40:40") : `40:${pointLabel(loserPoints)}`;
     description = `Gem dla ${names[gameWinner]}, ${detail}`;
@@ -143,7 +153,7 @@ export default function ManualGameScore({ id, state, withAdvantage, tiebreakTo, 
                   setMode("won");
                   setGameWinner(side);
                   // Start from the loser's current score, so two taps do not drop their points.
-                  setLoserPoints(Math.min(state.points[other(side)], 3));
+                  setLoserPoints(clampLoserPoints(state.points[other(side)]));
                 }}
               >
                 {`Gem dla ${names[side]}`}
@@ -158,7 +168,7 @@ export default function ManualGameScore({ id, state, withAdvantage, tiebreakTo, 
                   {names[side]}
                 </p>
                 <div role="group" aria-labelledby={`${labelId}-${side}`} className="flex gap-2">
-                  {(withAdvantage ? [...LOSER_CHOICES, AD] : LOSER_CHOICES).map((points) => (
+                  {progressChoices(withAdvantage).map((points) => (
                     <ChoiceButton
                       key={points}
                       selected={progress[side] === points}
