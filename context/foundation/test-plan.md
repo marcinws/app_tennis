@@ -48,13 +48,13 @@ Najważniejsze scenariusze awarii, przed którymi projekt musi się chronić, w 
 
 Każdy wiersz to osobny etap wdrożenia z własnym folderem zmiany otwieranym przez `/10x-new`. Status przechodzi przez wartości ze słownika poniżej; orkiestrator aktualizuje go, gdy artefakty pojawiają się na dysku.
 
-| #   | Phase name                                   | Goal (one line)                                                                                | Risks covered     | Test types             | Status        | Change folder                             |
-| --- | -------------------------------------------- | ---------------------------------------------------------------------------------------------- | ----------------- | ---------------------- | ------------- | ----------------------------------------- |
-| 1   | Poprawność wyniku i cofania                  | Udowodnić, że wynik i serwujący zgadzają się z regułami, a każda akcja jest w pełni odwracalna | #1, #3            | unit                   | change opened | `context/changes/testing-score-and-undo/` |
-| 2   | Kolejka synchronizacji bez sieci             | Udowodnić, że punkty nie giną ani się nie dublują przy błędach sieci i serwera                 | #2                | integration            | not started   | —                                         |
-| 3   | E2E: offline i przeładowanie w trakcie meczu | Udowodnić w prawdziwej przeglądarce, że brak sieci i przeładowanie zachowują stan meczu        | #2, #4            | e2e                    | not started   | —                                         |
-| 4   | Granica serwera: walidacja i izolacja kont   | Udowodnić, że serwer odrzuca niemożliwe dane, a smoke pokrywa każdą tabelę z danymi meczu      | #6, #7            | unit + smoke           | not started   | —                                         |
-| 5   | Bramki jakości                               | Zatrzymać wdrożenie bez migracji i utrwalić etapy 1–4 w hookach agenta i CI                    | #5, cross-cutting | gates + post-edit hook | not started   | —                                         |
+| #   | Phase name                                   | Goal (one line)                                                                                | Risks covered     | Test types             | Status        | Change folder                                        |
+| --- | -------------------------------------------- | ---------------------------------------------------------------------------------------------- | ----------------- | ---------------------- | ------------- | ---------------------------------------------------- |
+| 1   | Poprawność wyniku i cofania                  | Udowodnić, że wynik i serwujący zgadzają się z regułami, a każda akcja jest w pełni odwracalna | #1, #3            | unit                   | complete      | `context/archive/2026-12-01-testing-score-and-undo/` |
+| 2   | Kolejka synchronizacji bez sieci             | Udowodnić, że punkty nie giną ani się nie dublują przy błędach sieci i serwera                 | #2                | integration            | change opened | `context/changes/testing-sync-queue-offline/`        |
+| 3   | E2E: offline i przeładowanie w trakcie meczu | Udowodnić w prawdziwej przeglądarce, że brak sieci i przeładowanie zachowują stan meczu        | #2, #4            | e2e                    | not started   | —                                                    |
+| 4   | Granica serwera: walidacja i izolacja kont   | Udowodnić, że serwer odrzuca niemożliwe dane, a smoke pokrywa każdą tabelę z danymi meczu      | #6, #7            | unit + smoke           | not started   | —                                                    |
+| 5   | Bramki jakości                               | Zatrzymać wdrożenie bez migracji i utrwalić etapy 1–4 w hookach agenta i CI                    | #5, cross-cutting | gates + post-edit hook | not started   | —                                                    |
 
 **Status vocabulary:** `not started` → `change opened` → `researched` → `planned` → `implementing` → `complete`.
 
