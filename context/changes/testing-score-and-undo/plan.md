@@ -293,11 +293,11 @@ Brak.
 
 #### Automated
 
-- [x] 3.1 Testy jednostkowe przechodzą: `npm test`
-- [x] 3.2 Typy przechodzą: `npx astro check`
-- [x] 3.3 Lint przechodzi: `npm run lint`
-- [x] 3.4 Celowa zmiana `wonGameScore` daje czerwony test serwisu; zmiana cofnięta
+- [x] 3.1 Testy jednostkowe przechodzą: `npm test` — fe85818
+- [x] 3.2 Typy przechodzą: `npx astro check` — fe85818
+- [x] 3.3 Lint przechodzi: `npm run lint` — fe85818
+- [x] 3.4 Celowa zmiana `wonGameScore` daje czerwony test serwisu; zmiana cofnięta — fe85818
 
 #### Manual
 
-- [x] 3.5 Panel „Wpisz wynik gema” działa na ekranie meczu jak przed zmianą
+- [x] 3.5 Panel „Wpisz wynik gema” działa na ekranie meczu jak przed zmianą — fe85818
