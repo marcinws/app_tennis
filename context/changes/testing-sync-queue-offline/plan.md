@@ -424,24 +424,24 @@ Brak migracji bazy. Phase 3 zmienia zachowanie klienta dla 408, 429 i obcych 4xx
 
 #### Automated
 
-- [x] 3.1 Nowe testy reguły 4xx są czerwone przed poprawką
-- [x] 3.2 Po poprawce testy store'u, `match-sync` i `log.ts` przechodzą
-- [x] 3.3 `npm test`, `npm run lint`, `npx astro check` i `npm run build` przechodzą
+- [x] 3.1 Nowe testy reguły 4xx są czerwone przed poprawką — 92b2dd2
+- [x] 3.2 Po poprawce testy store'u, `match-sync` i `log.ts` przechodzą — 92b2dd2
+- [x] 3.3 `npm test`, `npm run lint`, `npx astro check` i `npm run build` przechodzą — 92b2dd2
 
 #### Manual
 
-- [x] 3.4 Override 429 w DevTools daje „ponawiam”, a po zdjęciu punkty się zapisują
+- [x] 3.4 Override 429 w DevTools daje „ponawiam”, a po zdjęciu punkty się zapisują — 92b2dd2
 
 ### Phase 4: Kolejka notatek i obserwacji
 
 #### Automated
 
-- [ ] 4.1 `npx vitest run src/components/hooks/match-notes-store.test.ts` przechodzi ze wszystkimi 7 scenariuszami
-- [ ] 4.2 `npm test`, `npm run lint` i `npx astro check` przechodzą
+- [x] 4.1 `npx vitest run src/components/hooks/match-notes-store.test.ts` przechodzi ze wszystkimi 7 scenariuszami
+- [x] 4.2 `npm test`, `npm run lint` i `npx astro check` przechodzą
 
 #### Manual
 
-- [ ] 4.3 Celowe zepsucie obsługi 23505 lub reguły obcych 4xx dało czerwony test
+- [x] 4.3 Celowe zepsucie obsługi 23505 lub reguły obcych 4xx dało czerwony test
 
 ### Phase 5: Dokumentacja wzorca
 
