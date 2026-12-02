@@ -410,8 +410,8 @@ Brak migracji bazy. Zmiana CI idzie przez PR, żeby bramka została sprawdzona p
 
 #### Automated
 
-- [x] 5.1 Pliki w stylu Prettier
-- [x] 5.2 §2 bez kotwic plik:linia
+- [x] 5.1 Pliki w stylu Prettier — cd2a9e4
+- [x] 5.2 §2 bez kotwic plik:linia — cd2a9e4
 
 #### Manual
 
