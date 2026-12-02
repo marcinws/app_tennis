@@ -21,7 +21,8 @@ export default defineConfig({
   reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "html",
   use: {
     baseURL,
-    trace: "on-first-retry",
+    // In CI the first failing attempt keeps its trace, so a flaky test that passes on retry still leaves evidence.
+    trace: process.env.CI ? "retain-on-first-failure" : "on-first-retry",
     screenshot: "only-on-failure",
   },
   projects: [

@@ -27,7 +27,7 @@ test("#2 #4 points kept on the phone survive closing the tab offline and win on 
   const { matchPath, playerName } = await startMatch(page, "E2");
   testInfo.annotations.push({ type: "test-data", description: `${playerName} ${matchPath}` });
 
-  // 1. Phone A: offline, 4 + 2 player points, then the tab closes without network.
+  // 1. Phone A: offline, 4 + 2 player points; the tab closes without network after step 2's first look.
   await waitForHydration(page);
   await context.setOffline(true);
   const { recorder, status } = recorderOf(page);
@@ -36,18 +36,23 @@ test("#2 #4 points kept on the phone survive closing the tab offline and win on 
   }
   await expect(status).toHaveText("Czeka na sieć — punkty są na telefonie");
   await expectPhoneState(page, playerName);
-  // page.close() returns before the renderer is gone and the offline emulation is already
-  // detached, so a pending backoff retry could still reach the server. Unloading the app
-  // first (about:blank works offline) stops its timers, as closing a real tab does.
-  await page.goto("about:blank");
-  await page.close();
 
-  // 2. Device B (fresh, online, read only) sees the server without those points.
+  // 2. Device B (fresh, online, read only) sees the server without those points, first
+  //    while the offline tab is still open, then again after it closed.
   const deviceB = await browser.newContext({
     baseURL: testInfo.project.use.baseURL,
     storageState: testInfo.project.use.storageState,
   });
   const pageB = await deviceB.newPage();
+  await pageB.goto(matchPath);
+  await waitForHydration(pageB);
+  await expectScore(pageB, playerName, ["0", "0"], ["0", "0"], playerName);
+
+  // page.close() returns before the renderer is gone and the offline emulation is already
+  // detached, so a pending backoff retry could still reach the server. Unloading the app
+  // first (about:blank works offline) stops its timers, as closing a real tab does.
+  await page.goto("about:blank");
+  await page.close();
   await pageB.goto(matchPath);
   await waitForHydration(pageB);
   await expectScore(pageB, playerName, ["0", "0"], ["0", "0"], playerName);

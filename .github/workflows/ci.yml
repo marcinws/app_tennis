@@ -87,8 +87,9 @@ jobs:
         run: npx astro preview stop
       - name: Run E2E tests
         run: npm run test:e2e
+      # Also on success: a test that failed once and passed on retry leaves its trace in test-results/.
       - name: Upload Playwright report
-        if: failure()
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: playwright-report
