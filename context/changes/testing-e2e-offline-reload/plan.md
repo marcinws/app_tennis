@@ -373,13 +373,13 @@ Brak migracji bazy. Zmiana CI idzie przez PR, żeby bramka została sprawdzona p
 
 #### Automated
 
-- [ ] 2.1 E1 przechodzi
-- [ ] 2.2 Kontrola celowego zepsucia nasłuchu online daje czerwony E1
-- [ ] 2.3 Lint i typy przechodzą
+- [x] 2.1 E1 przechodzi
+- [x] 2.2 Kontrola celowego zepsucia nasłuchu online daje czerwony E1
+- [x] 2.3 Lint i typy przechodzą
 
 #### Manual
 
-- [ ] 2.4 Trace z zepsutego przebiegu wskazuje asercję
+- [x] 2.4 Trace z zepsutego przebiegu wskazuje asercję
 
 ### Phase 3: E2 — karta zamknięta bez sieci, ponowne otwarcie z siecią
 
