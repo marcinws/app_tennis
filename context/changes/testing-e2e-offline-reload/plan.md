@@ -398,8 +398,8 @@ Brak migracji bazy. Zmiana CI idzie przez PR, żeby bramka została sprawdzona p
 
 #### Automated
 
-- [ ] 4.1 CI na gałęzi PR przechodzi z E2E w jobie smoke
-- [ ] 4.2 Log joba smoke pokazuje przebieg Playwright
+- [x] 4.1 CI na gałęzi PR przechodzi z E2E w jobie smoke — 832ec1a
+- [x] 4.2 Log joba smoke pokazuje przebieg Playwright — 832ec1a
 
 #### Manual
 
@@ -410,8 +410,8 @@ Brak migracji bazy. Zmiana CI idzie przez PR, żeby bramka została sprawdzona p
 
 #### Automated
 
-- [ ] 5.1 Pliki w stylu Prettier
-- [ ] 5.2 §2 bez kotwic plik:linia
+- [x] 5.1 Pliki w stylu Prettier
+- [x] 5.2 §2 bez kotwic plik:linia
 
 #### Manual
 
