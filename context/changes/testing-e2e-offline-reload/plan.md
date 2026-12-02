@@ -385,14 +385,14 @@ Brak migracji bazy. Zmiana CI idzie przez PR, żeby bramka została sprawdzona p
 
 #### Automated
 
-- [x] 3.1 E2 przechodzi
-- [x] 3.2 Kontrola celowego zepsucia chooseInitialLog daje czerwony E2
-- [x] 3.3 Cały zestaw E2E przechodzi 3 razy z rzędu
-- [x] 3.4 Lint i typy przechodzą
+- [x] 3.1 E2 przechodzi — 46f1a28
+- [x] 3.2 Kontrola celowego zepsucia chooseInitialLog daje czerwony E2 — 46f1a28
+- [x] 3.3 Cały zestaw E2E przechodzi 3 razy z rzędu — 46f1a28
+- [x] 3.4 Lint i typy przechodzą — 46f1a28
 
 #### Manual
 
-- [x] 3.5 Trace E2 pokazuje kolejność serwer, telefon, zgodny serwer
+- [x] 3.5 Trace E2 pokazuje kolejność serwer, telefon, zgodny serwer — 46f1a28
 
 ### Phase 4: Bramka CI
 

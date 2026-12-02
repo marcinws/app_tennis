@@ -57,11 +57,45 @@ jobs:
           printf 'SUPABASE_URL=%s\nSUPABASE_KEY=%s\n' "$API_URL" "$ANON_KEY" > .env
           cp .env .dev.vars
       - run: npm run build
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - run: npx playwright install --with-deps chromium
       - name: Run smoke test against production preview
         run: |
           npm run preview -- --port 4321 &
           for i in $(seq 1 60); do curl -sf -o /dev/null http://localhost:4321/ && break; sleep 1; done
           BASE_URL=http://localhost:4321 npm run smoke
+      # One account for the whole E2E run, local stack only; the password never leaves this job.
+      - name: Create E2E test user
+        run: |
+          source supabase.env
+          password="E2e-$(openssl rand -hex 16)"
+          echo "::add-mask::$password"
+          status=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$API_URL/auth/v1/signup"             -H "apikey: $ANON_KEY" -H "Content-Type: application/json"             -d "{\"email\":\"e2e-ci@example.com\",\"password\":\"$password\"}")
+          if [ "$status" != "200" ]; then
+            echo "::error::E2E test user signup returned HTTP $status"
+            exit 1
+          fi
+          echo "E2E_USERNAME=e2e-ci@example.com" >> "$GITHUB_ENV"
+          echo "E2E_PASSWORD=$password" >> "$GITHUB_ENV"
+      # The smoke preview still holds 4321, and CI never reuses a running server, so Playwright
+      # builds and serves the app itself on another port.
+      - name: Run E2E tests
+        run: npm run test:e2e
+        env:
+          E2E_PORT: 4322
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 14
       - if: always()
         run: supabase stop --no-backup
 
