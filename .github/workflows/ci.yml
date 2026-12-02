@@ -81,12 +81,12 @@ jobs:
           fi
           echo "E2E_USERNAME=e2e-ci@example.com" >> "$GITHUB_ENV"
           echo "E2E_PASSWORD=$password" >> "$GITHUB_ENV"
-      # The smoke preview still holds 4321, and CI never reuses a running server, so Playwright
-      # builds and serves the app itself on another port.
+      # Astro runs one preview per project, and CI never reuses a running server: stop the smoke
+      # preview so Playwright builds and serves the app itself.
+      - name: Stop smoke preview
+        run: npx astro preview stop
       - name: Run E2E tests
         run: npm run test:e2e
-        env:
-          E2E_PORT: 4322
       - name: Upload Playwright report
         if: failure()
         uses: actions/upload-artifact@v4

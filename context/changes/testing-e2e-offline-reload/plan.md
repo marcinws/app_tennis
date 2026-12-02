@@ -39,7 +39,7 @@ Z `research.md`:
   - status `role="status"` zawężony do regionu „Zapis meczu” (`:93`, `:283-288`), bo `MatchNotes` ma drugi `role="status"` (`MatchNotes.tsx:219`).
 - Przycisk „Cofnij” wymaga `exact: true`, bo `MatchNotes` ma „Cofnij obserwację…”. Pole hasła wymaga `getByLabel("Password", { exact: true })`, bo przycisk podglądu ma `aria-label="Show password"`.
 - `storageState` zapisuje też `localStorage`. Projekt `setup` zapisuje stan zaraz po logowaniu, zanim powstanie jakakolwiek kopia meczu, więc świeży kontekst z tego pliku nie ma `match-log:*`.
-- W CI `npm run preview` startuje w tle w kroku smoke (`ci.yml:61-64`) i trzyma port 4321. Konfiguracja Playwright w CI nie używa cudzego serwera (`reuseExistingServer: !CI`), więc E2E idzie na `E2E_PORT=4322` z własnym buildem i preview (faza 4).
+- W CI `npm run preview` startuje w tle w kroku smoke (`ci.yml:61-64`) Astro 7 pozwala na jeden preview na projekt, a konfiguracja Playwright w CI nie używa cudzego serwera (`reuseExistingServer: !CI`), więc przed E2E krok `npx astro preview stop` zatrzymuje preview ze smoke (faza 4).
 
 ## What We're NOT Doing
 
@@ -253,7 +253,7 @@ E2E uruchamiane w jobie `smoke` po smoke, na tym samym lokalnym Supabase i previ
 
 - krok `npx playwright install --with-deps chromium` przed krokiem smoke, z cache `~/.cache/ms-playwright` po wersji `@playwright/test`;
 - konto E2E w lokalnym Supabase przed Playwright (rejestracja jak w smoke, losowe hasło), `E2E_USERNAME` / `E2E_PASSWORD` jako zmienne kroku;
-- osobny krok po smoke: `E2E_PORT=4322 npm run test:e2e`. Preview z kroku smoke wciąż trzyma port 4321, a w CI `reuseExistingServer` jest wyłączone, więc Playwright startuje własny serwer na innym porcie;
+- po smoke krok `npx astro preview stop`, potem `npm run test:e2e`. Astro 7 pozwala na jeden preview na projekt (drugi, nawet na innym porcie, kończy się błędem „Another astro preview server is already running”), a w CI `reuseExistingServer` jest wyłączone, więc Playwright startuje własny serwer na porcie 4321;
 - krok `if: failure()` wysyłający `playwright-report/` i `test-results/`;
 - `supabase stop` zostaje ostatnim krokiem z `if: always()`.
 
