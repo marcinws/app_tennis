@@ -127,6 +127,9 @@ describe("match notes store with the real notes and observations routes", () => 
       `PUT /api/matches/${MATCH_ID}/notes/${harness.fake.notes()[0].id}`,
       `PUT /api/matches/${MATCH_ID}/observations/${harness.fake.observations()[0].id}`,
     ]);
+    // The console is silenced for the failure tests; a clean save must not log anything.
+    expect(consoleError).not.toHaveBeenCalled();
+    expect(consoleWarn).not.toHaveBeenCalled();
   });
 
   // 1. Catches: an entry lost on a network error, or entries sent in another order than added.

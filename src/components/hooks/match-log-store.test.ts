@@ -95,6 +95,8 @@ describe("match log store with the real log route", () => {
         script: "pass",
       },
     ]);
+    // The console is silenced for the failure tests; a clean save must not log anything.
+    expect(consoleError).not.toHaveBeenCalled();
   });
 
   // 1. Catches: the copy lost on a network error, or no resume on `online`.
@@ -511,6 +513,25 @@ describe("match log store with the real log route", () => {
       await harness.settle(1000);
       expect(harness.fake.match(MATCH_ID)).toMatchObject({ events: [P, O], revision: 2 });
       expect(stalledLogs()).toHaveLength(2);
+    });
+
+    // Catches: a stall after a restart (StrictMode, remount) left without a trace because the flag survived.
+    it("logs a stalled queue again after the store is stopped and started", async () => {
+      const forbidden = fetchScript.respond(403, "<html><body>Forbidden</body></html>");
+      harness.setDefault(forbidden);
+      store.start();
+      store.record(P);
+      await harness.settle();
+      expect(stalledLogs()).toHaveLength(1);
+
+      store.stop();
+      store.start();
+      await harness.settle();
+
+      expect(stalledLogs()).toHaveLength(2);
+      // Nothing was saved and the phone keeps its copy through both series.
+      expect(harness.fake.writes.matches).toBe(0);
+      expect(phoneCopy()).toMatchObject({ actions: [P], pending: true });
     });
 
     // Catches: a log the route refuses being retried forever, or its copy being dropped.

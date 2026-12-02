@@ -1,9 +1,9 @@
 ---
 change_id: testing-sync-queue-offline
 title: Testy kolejki synchronizacji bez sieci (rollout faza 2)
-status: implemented
+status: impl_reviewed
 created: 2026-12-01
-updated: 2026-12-01
+updated: 2026-12-02
 archived_at: null
 ---
 

@@ -1,8 +1,9 @@
 import type { APIContext } from "astro";
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from "vitest";
+import { LOG_REJECTION_CODES, type LogRejectionCode } from "@/lib/services/match-sync";
 import type { MatchAction } from "@/lib/services/scoring";
 import { createFakeSupabase, type FakeSupabase, setActiveFakeSupabase } from "@/test-support/fake-supabase";
-import { PUT } from "./log";
+import { PUT } from "@/pages/api/matches/[id]/log";
 
 // The real module imports astro:env/server, which Vitest cannot resolve; the route gets the fake instead.
 vi.mock("@/lib/supabase", () => import("@/test-support/fake-supabase"));
@@ -54,24 +55,32 @@ function logBody(events: unknown, baseRevision = 0) {
   return JSON.stringify({ base_revision: baseRevision, events });
 }
 
+// Every 4xx path of the route, as [name, match id, body, headers, status, code].
+const REJECTION_CASES: [string, string, string, Record<string, string>, number, LogRejectionCode][] = [
+  ["an id that is not a uuid", "not-a-uuid", logBody([P]), {}, 404, "match_not_found"],
+  ["a missing match", MISSING_MATCH_ID, logBody([P]), {}, 404, "match_not_found"],
+  ["an oversized body", MATCH_ID, logBody([P]), { "Content-Length": "200000" }, 413, "payload_too_large"],
+  ["malformed JSON", MATCH_ID, "{not json", {}, 400, "invalid_body"],
+  ["a body without base_revision", MATCH_ID, JSON.stringify({ events: [P] }), {}, 400, "invalid_body"],
+  ["an unknown action", MATCH_ID, logBody([{ type: "point", winner: "nobody" }]), {}, 400, "invalid_log"],
+  ["an action after the match end", MATCH_ID, logBody([...FINISHED_MATCH, P]), {}, 400, "action_after_match_end"],
+  [
+    "an impossible game score",
+    MATCH_ID,
+    logBody([{ type: "game_score", player: 5, opponent: 2 }]),
+    {},
+    400,
+    "invalid_game_score",
+  ],
+];
+
 describe("PUT /api/matches/[id]/log rejections", () => {
-  it.each([
-    ["an id that is not a uuid", "not-a-uuid", logBody([P]), {}, 404, "match_not_found"],
-    ["a missing match", MISSING_MATCH_ID, logBody([P]), {}, 404, "match_not_found"],
-    ["an oversized body", MATCH_ID, logBody([P]), { "Content-Length": "200000" }, 413, "payload_too_large"],
-    ["malformed JSON", MATCH_ID, "{not json", {}, 400, "invalid_body"],
-    ["a body without base_revision", MATCH_ID, JSON.stringify({ events: [P] }), {}, 400, "invalid_body"],
-    ["an unknown action", MATCH_ID, logBody([{ type: "point", winner: "nobody" }]), {}, 400, "invalid_log"],
-    ["an action after the match end", MATCH_ID, logBody([...FINISHED_MATCH, P]), {}, 400, "action_after_match_end"],
-    [
-      "an impossible game score",
-      MATCH_ID,
-      logBody([{ type: "game_score", player: 5, opponent: 2 }]),
-      {},
-      400,
-      "invalid_game_score",
-    ],
-  ])("logs a warning without the log for %s", async (_name, id, body, headers, status, code) => {
+  // Catches: a code the queue treats as permanent that no test drives through the real route.
+  it("drives every code in LOG_REJECTION_CODES through the route", () => {
+    expect(new Set(REJECTION_CASES.map(([, , , , , code]) => code))).toEqual(new Set(LOG_REJECTION_CODES));
+  });
+
+  it.each(REJECTION_CASES)("logs a warning without the log for %s", async (_name, id, body, headers, status, code) => {
     const response = await put(id, body, headers);
 
     expect(response.status).toBe(status);

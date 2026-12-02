@@ -249,6 +249,8 @@ export function createMatchLogStore(matchId: string, server: ServerMatchLog) {
     start() {
       generation += 1;
       inFlight = false;
+      // A new series after a restart must leave its own trace.
+      stallLogged = false;
       let raw: string | null = null;
       try {
         raw = localStorage.getItem(key);
@@ -324,6 +326,7 @@ export function createMatchLogStore(matchId: string, server: ServerMatchLog) {
       conflictServer = null;
       stopped = false;
       attempt = 0;
+      stallLogged = false;
       syncStatus = { kind: "saved" };
       emit();
     },
@@ -336,6 +339,7 @@ export function createMatchLogStore(matchId: string, server: ServerMatchLog) {
       conflictServer = null;
       stopped = false;
       attempt = 0;
+      stallLogged = false;
       syncStatus = { kind: "waiting" };
       emit();
       void sync();
