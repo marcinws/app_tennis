@@ -1,10 +1,10 @@
 ---
 change_id: testing-e2e-offline-reload
 title: Testy E2E offline i przeładowania w trakcie meczu (rollout faza 3)
-status: implementing
+status: archived
 created: 2026-12-02
 updated: 2026-12-02
-archived_at: null
+archived_at: 2026-12-02T12:31:55Z
 ---
 
 ## Notes
