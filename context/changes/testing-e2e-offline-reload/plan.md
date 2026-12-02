@@ -360,10 +360,10 @@ Brak migracji bazy. Zmiana CI idzie przez PR, żeby bramka została sprawdzona p
 
 #### Automated
 
-- [x] 1.1 Seed test przechodzi na lokalnym Supabase
-- [x] 1.2 Testy jednostkowe i integracyjne bez zmian
-- [x] 1.3 Lint obejmuje nowe pliki i przechodzi
-- [x] 1.4 Typy przechodzą
+- [x] 1.1 Seed test przechodzi na lokalnym Supabase — c98e82a
+- [x] 1.2 Testy jednostkowe i integracyjne bez zmian — c98e82a
+- [x] 1.3 Lint obejmuje nowe pliki i przechodzi — c98e82a
+- [x] 1.4 Typy przechodzą — c98e82a
 
 #### Manual
 
@@ -373,26 +373,26 @@ Brak migracji bazy. Zmiana CI idzie przez PR, żeby bramka została sprawdzona p
 
 #### Automated
 
-- [x] 2.1 E1 przechodzi
-- [x] 2.2 Kontrola celowego zepsucia nasłuchu online daje czerwony E1
-- [x] 2.3 Lint i typy przechodzą
+- [x] 2.1 E1 przechodzi — c31ac4a
+- [x] 2.2 Kontrola celowego zepsucia nasłuchu online daje czerwony E1 — c31ac4a
+- [x] 2.3 Lint i typy przechodzą — c31ac4a
 
 #### Manual
 
-- [x] 2.4 Trace z zepsutego przebiegu wskazuje asercję
+- [x] 2.4 Trace z zepsutego przebiegu wskazuje asercję — c31ac4a
 
 ### Phase 3: E2 — karta zamknięta bez sieci, ponowne otwarcie z siecią
 
 #### Automated
 
-- [ ] 3.1 E2 przechodzi
-- [ ] 3.2 Kontrola celowego zepsucia chooseInitialLog daje czerwony E2
-- [ ] 3.3 Cały zestaw E2E przechodzi 3 razy z rzędu
-- [ ] 3.4 Lint i typy przechodzą
+- [x] 3.1 E2 przechodzi
+- [x] 3.2 Kontrola celowego zepsucia chooseInitialLog daje czerwony E2
+- [x] 3.3 Cały zestaw E2E przechodzi 3 razy z rzędu
+- [x] 3.4 Lint i typy przechodzą
 
 #### Manual
 
-- [ ] 3.5 Trace E2 pokazuje kolejność serwer, telefon, zgodny serwer
+- [x] 3.5 Trace E2 pokazuje kolejność serwer, telefon, zgodny serwer
 
 ### Phase 4: Bramka CI
 
