@@ -23,6 +23,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `npm run test:watch` — Vitest w trybie obserwowania zmian
 - Pojedynczy test: `npx vitest run <ścieżka>`, np. `npx vitest run src/lib/services/scoring.test.ts`, albo po nazwie `npx vitest run -t "<nazwa>"`
 - `npm run smoke` — test przepływu logowania (`scripts/smoke.mjs`) na działającym serwerze pod `BASE_URL` (domyślnie `http://localhost:4321`). Uruchamiaj po aktualizacji zależności. Tryb domyślny zakłada konto, więc na produkcji uruchamiaj wyłącznie `SMOKE_MODE=production`, który niczego nie zapisuje.
+- `npm run test:e2e` — testy E2E Playwright (Chromium) z `tests/e2e/`. Wymagają lokalnego Supabase (`npx supabase start`, na Windows przez Podmana), `.env` i `.dev.vars` z lokalnymi kluczami oraz konta testowego w `.env` (`E2E_USERNAME`, `E2E_PASSWORD`). Playwright sam buduje aplikację i uruchamia preview na porcie 4321 (`E2E_PORT` go zmienia); przed uruchomieniem nic nie może słuchać na tym porcie. Konta testowe zakładaj wyłącznie w lokalnym Supabase. Szczegóły: `context/foundation/test-stack.md`.
 
 Hook pre-commit (husky + lint-staged) uruchamia `eslint --fix` na `*.{ts,tsx,astro}` i `prettier --write` na `*.{json,css,md}`. Husky ustawia `core.hooksPath` w skrypcie `prepare`, więc po świeżym klonie hook działa dopiero po `npm install`.
 
@@ -48,6 +49,7 @@ Aplikacja Astro 7 w trybie SSR (`output: "server"`) z wyspami React 19, Tailwind
 - Testy funkcji domenowych leżą obok kodu jako `src/lib/services/<obszar>.test.ts` i importują `describe`/`it`/`expect` jawnie z `vitest` (bez globali).
 - Testy integracyjne kolejek synchronizacji leżą w `src/components/hooks/*-store.test.ts`, włączają jsdom docblockiem `// @vitest-environment jsdom` i używają harnessu z `src/test-support/` (prawdziwe trasy na fake'u Supabase, podstawiony tylko `fetch`). Przepis: `context/foundation/test-plan.md` §6.2.
 - Żadnych plików `*.test.ts` ani pomocników testów w `src/pages/`: Astro buduje każdy plik `.ts` stamtąd jako trasę, więc test i jego zależności (vitest, fake Supabase) trafiłyby do Workera. Testy tras leżą w `src/test-support/routes/` i importują handler przez `@/pages/...`.
+- Specyfikacje E2E leżą w `tests/e2e/*.spec.ts`, poza `src/` (Vitest bierze tylko `src/**/*.test.ts`), pomocniki w `tests/e2e/support/`. Wzór i przepis: `tests/e2e/seed.spec.ts` i `context/foundation/test-plan.md` §6.3.
 - Migracje Supabase w `supabase/migrations/` z nazwą `YYYYMMDDHHmmss_krotki_opis.sql`.
 
 ### Środowisko
@@ -57,7 +59,7 @@ Aplikacja Astro 7 w trybie SSR (`output: "server"`) z wyspami React 19, Tailwind
 - ESLint pomija `.claude/` (`globalIgnores` w `eslint.config.js`), bo to zarządzane skille kursu, nie kod projektu.
 - Konfiguracja Supabase, zmienne środowiskowe i wdrożenie: @README.md.
 - Bez `SUPABASE_URL` i `SUPABASE_KEY` build przechodzi, ale `createClient` w `src/lib/supabase.ts` zwraca `null` i logowanie jest wyłączone.
-- CI (`.github/workflows/ci.yml`) uruchamia lint, `astro check`, testy jednostkowe (`npm test`), build i test smoke z lokalnym Supabase. Wersja Supabase CLI w CI musi być równa `supabase` w `package.json`, bo CLI 3.x odrzuca sekcję `[inbucket]` w `supabase/config.toml`. Po zielonych `ci` i `smoke` na `main` job `deploy` wdraża produkcję, więc każdy push na `main` to wdrożenie; po wdrożeniu uruchamia `SMOKE_MODE=production npm run smoke`, a gdy to nie przejdzie, sam robi `wrangler rollback` do wersji sprzed wdrożenia. Plan i dziennik wdrożeń: `context/deployment/deploy-plan.md`.
+- CI (`.github/workflows/ci.yml`) uruchamia lint, `astro check`, testy jednostkowe (`npm test`), build, test smoke i testy E2E (`npm run test:e2e` po zatrzymaniu preview ze smoke, bo Astro uruchamia jeden preview na projekt; konto E2E zakładane w CI) z lokalnym Supabase. Wersja Supabase CLI w CI musi być równa `supabase` w `package.json`, bo CLI 3.x odrzuca sekcję `[inbucket]` w `supabase/config.toml`. Po zielonych `ci` i `smoke` na `main` job `deploy` wdraża produkcję, więc każdy push na `main` to wdrożenie; po wdrożeniu uruchamia `SMOKE_MODE=production npm run smoke`, a gdy to nie przejdzie, sam robi `wrangler rollback` do wersji sprzed wdrożenia. Plan i dziennik wdrożeń: `context/deployment/deploy-plan.md`.
 - Migracje z `supabase/migrations/` trafiają na produkcję ręcznie przez `npx supabase db push` przed merge na `main`, bo CI ich nie wdraża, a push na `main` wdraża kod. Zmiany z migracją idą przez gałąź i PR, nigdy bezpośrednio na `main`. Procedura: punkt 3.5 w `context/deployment/deploy-plan.md`.
 - Zasady dopisuj w `CLAUDE.md`; `AGENTS.md` tylko wskazuje na ten plik.
 
