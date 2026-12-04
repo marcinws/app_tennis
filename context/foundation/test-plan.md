@@ -77,16 +77,17 @@ Każdy wiersz to osobny etap wdrożenia z własnym folderem zmiany otwieranym pr
 
 ## 5. Quality Gates
 
-| Gate                                                 | Where                                                         | Required?                                       | Catches                                        |
-| ---------------------------------------------------- | ------------------------------------------------------------- | ----------------------------------------------- | ---------------------------------------------- |
-| lint + typecheck (`npm run lint`, `npx astro check`) | pre-commit (lint) + CI                                        | required                                        | dryf składni i typów                           |
-| unit (`npm test`)                                    | CI                                                            | required; zakres rośnie po §3 Phase 1 i Phase 4 | regresje reguł wyniku, cofania i walidacji     |
-| integration kolejki                                  | CI                                                            | required after §3 Phase 2                       | utrata i dublowanie punktów przy błędach sieci |
-| e2e offline i przeładowanie (`npm run test:e2e`)     | CI, job `smoke` (lokalny Supabase); `deploy` czeka na `smoke` | required (aktywna od §3 Phase 3)                | rozjazd stanu meczu w prawdziwej przeglądarce  |
-| smoke z drugim kontem                                | CI (lokalny Supabase)                                         | required                                        | wyciek danych między kontami, zepsute trasy    |
-| production smoke + auto-rollback                     | po wdrożeniu na `main`                                        | required                                        | błędy środowiska produkcyjnego                 |
-| migracje na produkcji przed wdrożeniem               | CI przed `deploy`                                             | required after §3 Phase 5                       | kod wdrożony bez swojej migracji               |
-| post-edit hook                                       | local (agent loop)                                            | recommended after §3 Phase 5                    | regresje w chwili edycji                       |
+| Gate                                                                       | Where                                                         | Required?                                       | Catches                                        |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------- | ----------------------------------------------- | ---------------------------------------------- |
+| lint + typecheck (`npm run lint`, `npx astro check`)                       | pre-commit (lint) + CI                                        | required                                        | dryf składni i typów                           |
+| unit (`npm test`)                                                          | CI                                                            | required; zakres rośnie po §3 Phase 1 i Phase 4 | regresje reguł wyniku, cofania i walidacji     |
+| integration kolejki                                                        | CI                                                            | required after §3 Phase 2                       | utrata i dublowanie punktów przy błędach sieci |
+| e2e offline i przeładowanie (`npm run test:e2e`)                           | CI, job `smoke` (lokalny Supabase); `deploy` czeka na `smoke` | required (aktywna od §3 Phase 3)                | rozjazd stanu meczu w prawdziwej przeglądarce  |
+| smoke z drugim kontem                                                      | CI (lokalny Supabase)                                         | required                                        | wyciek danych między kontami, zepsute trasy    |
+| production smoke + auto-rollback                                           | po wdrożeniu na `main`                                        | required                                        | błędy środowiska produkcyjnego                 |
+| migracje na produkcji przed wdrożeniem                                     | CI przed `deploy`                                             | required after §3 Phase 5                       | kod wdrożony bez swojej migracji               |
+| post-edit hook (`npx vitest related <plik> --run` dla `src/**/*.{ts,tsx}`) | local (agent loop), Claude Code `PostToolUse`                 | required (local, agent loop)                    | regresje w chwili edycji                       |
+| end-of-turn hook (`npm test`, `npx astro check`, `npm run lint`)           | local (agent loop), Claude Code `Stop`                        | required (local, agent loop)                    | regresje i dryf typów przed oddaniem tury      |
 
 ## 6. Cookbook Patterns
 

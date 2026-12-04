@@ -420,27 +420,27 @@ Brak migracji w repo. Rolę `migrations_reader` zakładasz ręcznie w SQL Editor
 
 #### Manual
 
-- [x] 2.4 Rola migrations_reader istnieje na produkcji i nie może pisać
-- [x] 2.5 Sekret SUPABASE_DB_URL jest w środowisku production
+- [x] 2.4 Rola migrations_reader istnieje na produkcji i nie może pisać — 7cf6d41
+- [x] 2.5 Sekret SUPABASE_DB_URL jest w środowisku production — 7cf6d41
 - [ ] 2.6 Po merge log deploy pokazuje bramkę z PASS, potem wdrożenie i zielony smoke
 
 ### Phase 3: Ochrona gałęzi main
 
 #### Automated
 
-- [x] 3.1 Reguła ochrony wymaga ci i smoke
-- [x] 3.2 enforce_admins wyłączone
+- [x] 3.1 Reguła ochrony wymaga ci i smoke — 7cf6d41
+- [x] 3.2 enforce_admins wyłączone — 7cf6d41
 
 #### Manual
 
-- [x] 3.3 PR pokazuje ci i smoke jako wymagane
+- [x] 3.3 PR pokazuje ci i smoke jako wymagane — 7cf6d41
 
 ### Phase 4: Hooki agenta przez /10x-configure-hook
 
 #### Automated
 
-- [ ] 4.1 Skrypty hooków blokują na zepsutym pliku i przechodzą na czystym
-- [ ] 4.2 npm test, lint i astro check przechodzą
+- [x] 4.1 Skrypty hooków blokują na zepsutym pliku i przechodzą na czystym
+- [x] 4.2 npm test, lint i astro check przechodzą
 
 #### Manual
 
