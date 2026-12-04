@@ -2,7 +2,8 @@
 // Zero dependencies on purpose. Run against a live server: BASE_URL=http://localhost:4321 node scripts/smoke.mjs
 // SMOKE_MODE=full (default) creates two accounts, a player and a match, and calls the Supabase Data API directly
 // (SUPABASE_URL and SUPABASE_KEY from the environment or .env); SMOKE_MODE=production writes nothing, never reads .env
-// and is the only mode safe for production.
+// and is the only mode safe for production. Full mode refuses a non-local BASE_URL or SUPABASE_URL unless
+// SMOKE_ALLOW_REMOTE=1 is set.
 
 import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
@@ -243,6 +244,23 @@ const dataApiTokens = new Map();
 // Account A's own read of match A (revision and events) before account B's block, compared verbatim afterwards.
 let matchABeforeDataApi;
 
+// Full mode writes accounts and data, so it runs only against the local stack unless explicitly allowed.
+function assertLocal(name, value) {
+  if (process.env.SMOKE_ALLOW_REMOTE === "1") return;
+  let host;
+  try {
+    host = new URL(value).hostname;
+  } catch (error) {
+    throw new Error(`${name} is not a valid URL`, { cause: error });
+  }
+  if (!["localhost", "127.0.0.1", "[::1]"].includes(host)) {
+    throw new Error(
+      `Full smoke mode writes data, so ${name} must point to localhost or 127.0.0.1 (host "${host}"); ` +
+        "use SMOKE_MODE=production, or SMOKE_ALLOW_REMOTE=1 for a non-production server",
+    );
+  }
+}
+
 // Loads SUPABASE_URL and SUPABASE_KEY lazily; variables already set in the environment win over .env.
 function dataApiConfig() {
   if (dataApi) return dataApi;
@@ -252,6 +270,7 @@ function dataApiConfig() {
     // Names only: the values are secrets.
     if (!process.env[name]) throw new Error(`${name} is not set (environment or .env); the full smoke mode needs it`);
   }
+  assertLocal("SUPABASE_URL", process.env.SUPABASE_URL);
   dataApi = { url: process.env.SUPABASE_URL.replace(/\/$/, ""), key: process.env.SUPABASE_KEY };
   return dataApi;
 }
@@ -1010,6 +1029,11 @@ const steps = Object.hasOwn(stepsByMode, MODE) ? stepsByMode[MODE] : null;
 if (!steps) {
   console.log(`Unknown SMOKE_MODE "${MODE}", expected one of: ${Object.keys(stepsByMode).join(", ")}`);
   process.exit(1);
+}
+if (MODE === "full") {
+  assertLocal("BASE_URL", BASE_URL);
+  // Before the first write, so a remote SUPABASE_URL in .env stops the run up front.
+  dataApiConfig();
 }
 console.log(`Smoke mode: ${MODE} against ${BASE_URL}`);
 

@@ -1,7 +1,7 @@
 ---
 change_id: testing-server-boundary
 title: Testy granicy serwera — walidacja wejścia i izolacja kont (rollout faza 4)
-status: implemented
+status: impl_reviewed
 created: 2026-12-02
 updated: 2026-12-04
 archived_at: null

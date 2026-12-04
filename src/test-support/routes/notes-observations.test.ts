@@ -3,7 +3,10 @@ import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } fr
 import { NOTES_REJECTION_CODES, type NotesRejectionCode } from "@/lib/services/match-notes";
 import { createFakeSupabase, type FakeSupabase, setActiveFakeSupabase } from "@/test-support/fake-supabase";
 import { DELETE as deleteNote, PUT as putNote } from "@/pages/api/matches/[id]/notes/[noteId]";
-import { PUT as putObservation } from "@/pages/api/matches/[id]/observations/[observationId]";
+import {
+  DELETE as deleteObservation,
+  PUT as putObservation,
+} from "@/pages/api/matches/[id]/observations/[observationId]";
 
 // The real module imports astro:env/server, which Vitest cannot resolve; the routes get the fake instead.
 vi.mock("@/lib/supabase", () => import("@/test-support/fake-supabase"));
@@ -91,6 +94,11 @@ function observationRequest(
 ) {
   const path = `/api/matches/${encodeURIComponent(matchId)}/observations/${encodeURIComponent(observationId)}`;
   return call(putObservation, "PUT", path, { id: matchId, observationId }, body, headers);
+}
+
+function deleteObservationRequest(matchId: string, observationId: string) {
+  const path = `/api/matches/${encodeURIComponent(matchId)}/observations/${encodeURIComponent(observationId)}`;
+  return call(deleteObservation, "DELETE", path, { id: matchId, observationId });
 }
 
 function noteBody(text: unknown) {
@@ -196,6 +204,19 @@ describe("PUT /api/matches/[id]/notes/[noteId]", () => {
     expect(fake.writes.match_notes).toBe(1);
     expect(warn).not.toHaveBeenCalled();
   });
+
+  // Catches: the limit counted in UTF-16 units instead of code points (like Postgres char_length),
+  // which would refuse a 200-character note with emoji that the database accepts.
+  it("accepts 200 characters outside the BMP", async () => {
+    const text = "🎾".repeat(200);
+    expect(text).toHaveLength(400);
+
+    const response = await noteRequest(putNote, "PUT", MATCH_ID, NOTE_ID, noteBody(text));
+
+    expect(response.status).toBe(200);
+    expect(fake.writes.match_notes).toBe(1);
+    expect(warn).not.toHaveBeenCalled();
+  });
 });
 
 describe("DELETE /api/matches/[id]/notes/[noteId]", () => {
@@ -256,5 +277,29 @@ describe("PUT /api/matches/[id]/observations/[observationId]", () => {
       { id: OBSERVATION_ID, match_id: MATCH_ID, player_id: PLAYER_1, goal_id: GOAL_P1 },
     ]);
     expect(warn).not.toHaveBeenCalled();
+  });
+});
+
+describe("DELETE /api/matches/[id]/observations/[observationId]", () => {
+  // Catches: a delete with a malformed id reaching the database or leaving no trace in the log.
+  it.each([
+    ["a match id that is not a uuid", "not-a-uuid", OBSERVATION_ID],
+    ["an observation id that is not a uuid", MATCH_ID, "not-a-uuid"],
+  ])("rejects %s without a write", async (_name, matchId, observationId) => {
+    const response = await deleteObservationRequest(matchId, observationId);
+
+    expect(response.status).toBe(404);
+    expect(await response.json()).toEqual({ error: "not_found" });
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith("Rejected a match observation request", {
+      route: "observations",
+      method: "DELETE",
+      matchId,
+      observationId,
+      userId: USER_ID,
+      error: "not_found",
+      status: 404,
+    });
+    expect(fake.writes.match_observations).toBe(0);
   });
 });
