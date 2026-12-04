@@ -369,22 +369,22 @@ Brak migracji. Produkcja nie jest dotknięta: tryb `production` smoke pozostaje 
 
 #### Automated
 
-- [x] 2.1 Nowe testy tras przechodzą
-- [x] 2.2 Celowe zepsucie mapowania 23503 daje czerwony przypadek celu innego gracza
-- [x] 2.3 Cały zestaw, lint i typy przechodzą
+- [x] 2.1 Nowe testy tras przechodzą — f693e7b
+- [x] 2.2 Celowe zepsucie mapowania 23503 daje czerwony przypadek celu innego gracza — f693e7b
+- [x] 2.3 Cały zestaw, lint i typy przechodzą — f693e7b
 
 ### Phase 3: Smoke — drugie konto bezpośrednio przez Data API
 
 #### Automated
 
-- [ ] 3.1 Smoke przechodzi w trybie pełnym na lokalnym Supabase
-- [ ] 3.2 Tryb produkcyjny nie wymaga .env i nie wywołuje Data API
-- [ ] 3.3 Celowe poluzowanie polityki select na match_notes daje FAIL, po przywróceniu PASS
-- [ ] 3.4 Lint przechodzi
+- [x] 3.1 Smoke przechodzi w trybie pełnym na lokalnym Supabase
+- [x] 3.2 Tryb produkcyjny nie wymaga .env i nie wywołuje Data API
+- [x] 3.3 Celowe poluzowanie polityki select na match_notes daje FAIL, po przywróceniu PASS
+- [x] 3.4 Lint przechodzi
 
 #### Manual
 
-- [ ] 3.5 Przegląd wyjścia smoke: komplet kroków i brak sekretów
+- [x] 3.5 Przegląd wyjścia smoke: komplet kroków i brak sekretów
 
 ### Phase 4: Dokumentacja
 

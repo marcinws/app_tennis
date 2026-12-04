@@ -1,8 +1,12 @@
 // Smoke test: proves the built app, the Cloudflare adapter and the Supabase auth flow still work together.
 // Zero dependencies on purpose. Run against a live server: BASE_URL=http://localhost:4321 node scripts/smoke.mjs
-// SMOKE_MODE=full (default) creates two accounts, a player and a match; SMOKE_MODE=production writes nothing and is the only mode safe for production.
+// SMOKE_MODE=full (default) creates two accounts, a player and a match, and calls the Supabase Data API directly
+// (SUPABASE_URL and SUPABASE_KEY from the environment or .env); SMOKE_MODE=production writes nothing, never reads .env
+// and is the only mode safe for production.
 
 import { randomUUID } from "node:crypto";
+import { existsSync } from "node:fs";
+import { URL, fileURLToPath } from "node:url";
 
 const BASE_URL = process.env.BASE_URL ?? "http://localhost:4321";
 const MODE = process.env.SMOKE_MODE ?? "full";
@@ -230,6 +234,95 @@ function saveCapturedMatchLog(baseRevision, events) {
   if (!matchAId) throw new Error("Match id of account A was not captured");
   return request(`/api/matches/${matchAId}/log`, { method: "PUT", json: { base_revision: baseRevision, events } });
 }
+
+// Data API access for the full mode only: account B calls PostgREST directly, past the routes and their own checks.
+// The production mode never loads .env and never calls the Data API.
+let dataApi;
+// Access tokens of accounts A and B, kept in memory only and never printed.
+const dataApiTokens = new Map();
+// Account A's own read of match A (revision and events) before account B's block, compared verbatim afterwards.
+let matchABeforeDataApi;
+
+// Loads SUPABASE_URL and SUPABASE_KEY lazily; variables already set in the environment win over .env.
+function dataApiConfig() {
+  if (dataApi) return dataApi;
+  const envFile = fileURLToPath(new URL("../.env", import.meta.url));
+  if (existsSync(envFile)) process.loadEnvFile(envFile);
+  for (const name of ["SUPABASE_URL", "SUPABASE_KEY"]) {
+    // Names only: the values are secrets.
+    if (!process.env[name]) throw new Error(`${name} is not set (environment or .env); the full smoke mode needs it`);
+  }
+  dataApi = { url: process.env.SUPABASE_URL.replace(/\/$/, ""), key: process.env.SUPABASE_KEY };
+  return dataApi;
+}
+
+// Signs in through GoTrue with the password grant; session cookies of @supabase/ssr are chunked and encoded,
+// so parsing them would be brittle. Returns an empty body, so the token can never reach the output.
+async function signInDataApi(account, accountEmail) {
+  const { url, key } = dataApiConfig();
+  const response = await fetch(`${url}/auth/v1/token?grant_type=password`, {
+    method: "POST",
+    headers: { apikey: key, "Content-Type": "application/json" },
+    body: JSON.stringify({ email: accountEmail, password }),
+  });
+  const payload = await response.json().catch(() => ({}));
+  if (response.ok && typeof payload.access_token !== "string")
+    throw new Error(`GoTrue sign-in of account ${account} returned no access token`);
+  if (response.ok) dataApiTokens.set(account, payload.access_token);
+  return { status: response.status, location: "", body: "" };
+}
+
+function dataApiToken(account) {
+  const token = dataApiTokens.get(account);
+  if (!token) throw new Error(`Data API token of account ${account} was not obtained`);
+  return token;
+}
+
+// Same shape as request(). Without `account` the call goes as `anon` (apikey only).
+async function restRequest(path, { method = "GET", account, json, prefer } = {}) {
+  const { url, key } = dataApiConfig();
+  const response = await fetch(`${url}/rest/v1/${path}`, {
+    method,
+    headers: {
+      apikey: key,
+      ...(account ? { Authorization: `Bearer ${dataApiToken(account)}` } : {}),
+      ...(json ? { "Content-Type": "application/json" } : {}),
+      ...(prefer ? { Prefer: prefer } : {}),
+    },
+    body: json ? JSON.stringify(json) : undefined,
+  });
+  return { status: response.status, location: "", body: await response.text() };
+}
+
+// Throws when an id was not captured, so a missing id cannot pass as a refusal (`id=eq.undefined` is a 400 or `[]`).
+function capturedId(id, what) {
+  if (!id) throw new Error(`${what} of account A was not captured`);
+  return id;
+}
+
+const firstGoalId = () => capturedId(goalIds.get(GOAL_TEXTS[0]), `Id of goal "${GOAL_TEXTS[0]}"`);
+const byId = (table, id, select) => `${table}?id=eq.${id}${select ? `&select=${select}` : ""}`;
+
+// PATCH and DELETE return the changed rows, so zero rows reads as an exact `[]`; a wrong column would be a 400.
+function restChange(method, path, account, json) {
+  return restRequest(path, { method, account, json, prefer: "return=representation" });
+}
+
+// Account A reads match A before account B's block; the control after it compares the same body verbatim.
+async function captureMatchABeforeDataApi() {
+  const actual = await restRequest(byId("matches", capturedId(matchAId, "Match id"), "revision,events"), {
+    account: "A",
+  });
+  const rows = actual.status === 200 ? JSON.parse(actual.body) : [];
+  if (rows.length !== 1 || !Number.isInteger(rows[0].revision))
+    throw new Error(`Account A could not read match A through the Data API (status ${actual.status})`);
+  matchABeforeDataApi = { body: actual.body, revision: rows[0].revision };
+  return actual;
+}
+
+const PERMISSION_DENIED = '"code":"42501"';
+const FOREIGN_KEY_VIOLATION = '"code":"23503"';
+const DATA_API_TABLES = ["players", "player_goals", "matches", "match_notes", "match_observations"];
 
 const fullSteps = [
   ["home renders", () => request("/"), { status: 200 }],
@@ -545,6 +638,9 @@ const fullSteps = [
       },
     },
   ],
+  // Account A's Data API token and its read of match A, before account B touches anything.
+  ["first account signs in to the Data API", () => signInDataApi("A", email), { status: 200 }],
+  ["first account reads its match through the Data API", captureMatchABeforeDataApi, { status: 200 }],
   ["signout clears session", () => request("/api/auth/signout", { method: "POST" }), { status: 302, location: "/" }],
   ["history redirects after signout", () => request("/matches"), { status: 302, location: "/auth/signin" }],
   // Account B checks that RLS hides and protects account A's players.
@@ -625,6 +721,153 @@ const fullSteps = [
     () => deleteCapturedObservation(OBSERVATION_IDS[1]),
     { status: 204 },
   ],
+  // Account B again, now straight through the Data API: the routes above stop at their own select, so the
+  // update, insert and delete policies and the composite foreign keys only meet account B here.
+  // Every expected `[]` is exact; account A rereads the same rows below, which also proves the filters match a row.
+  ["second account signs in to the Data API", () => signInDataApi("B", emailB), { status: 200 }],
+  [
+    "second account cannot read first account's player through the Data API",
+    () => restRequest(byId("players", capturedId(playerAId, "Player id")), { account: "B" }),
+    { status: 200, body: "[]" },
+  ],
+  [
+    "second account cannot rename first account's player through the Data API",
+    () => restChange("PATCH", byId("players", capturedId(playerAId, "Player id")), "B", { name: "Smoke Hijacked API" }),
+    { status: 200, body: "[]" },
+  ],
+  // Nobody has delete on players, so the refusal is the grant, not an empty row set.
+  [
+    "second account cannot delete first account's player through the Data API",
+    () => restChange("DELETE", byId("players", capturedId(playerAId, "Player id")), "B"),
+    { status: 403, text: PERMISSION_DENIED },
+  ],
+  [
+    "second account cannot read first account's goal through the Data API",
+    () => restRequest(byId("player_goals", firstGoalId()), { account: "B" }),
+    { status: 200, body: "[]" },
+  ],
+  [
+    "second account cannot change first account's goal through the Data API",
+    () => restChange("PATCH", byId("player_goals", firstGoalId()), "B", { text: "Smoke goal hijacked", active: false }),
+    { status: 200, body: "[]" },
+  ],
+  [
+    "second account cannot delete first account's goal through the Data API",
+    () => restChange("DELETE", byId("player_goals", firstGoalId()), "B"),
+    { status: 403, text: PERMISSION_DENIED },
+  ],
+  // The composite foreign key (player_id, owner_id) cannot point at another account's player.
+  [
+    "second account cannot add a goal to first account's player through the Data API",
+    () =>
+      restRequest("player_goals", {
+        method: "POST",
+        account: "B",
+        json: { player_id: capturedId(playerAId, "Player id"), text: "Smoke goal hijacked" },
+      }),
+    { status: 409, text: FOREIGN_KEY_VIOLATION },
+  ],
+  [
+    "second account cannot read first account's match through the Data API",
+    () => restRequest(byId("matches", capturedId(matchAId, "Match id")), { account: "B" }),
+    { status: 200, body: "[]" },
+  ],
+  [
+    "second account cannot overwrite first account's match log through the Data API",
+    () => {
+      if (!matchABeforeDataApi) throw new Error("Account A's read of match A was not captured");
+      return restChange("PATCH", byId("matches", capturedId(matchAId, "Match id")), "B", {
+        events: [],
+        revision: matchABeforeDataApi.revision + 1,
+      });
+    },
+    { status: 200, body: "[]" },
+  ],
+  [
+    "second account cannot fill in first account's tournament name through the Data API",
+    () =>
+      restChange("PATCH", byId("matches", capturedId(unnamedMatchId, "Unnamed match id")), "B", {
+        tournament_name: "Smoke Hijacked API",
+      }),
+    { status: 200, body: "[]" },
+  ],
+  // Match A has a note and an observation, so a delete that went through would also cascade to them.
+  [
+    "second account cannot delete first account's match through the Data API",
+    () => restChange("DELETE", byId("matches", capturedId(matchAId, "Match id")), "B"),
+    { status: 200, body: "[]" },
+  ],
+  [
+    "second account cannot start a match for first account's player through the Data API",
+    () =>
+      restRequest("matches", {
+        method: "POST",
+        account: "B",
+        json: { player_id: capturedId(playerAId, "Player id"), format: "best_of_3_sets", first_server: "player" },
+      }),
+    { status: 409, text: FOREIGN_KEY_VIOLATION },
+  ],
+  [
+    "second account cannot read first account's note through the Data API",
+    () => restRequest(byId("match_notes", NOTE_IDS[1]), { account: "B" }),
+    { status: 200, body: "[]" },
+  ],
+  [
+    "second account cannot change first account's note through the Data API",
+    () => restChange("PATCH", byId("match_notes", NOTE_IDS[1]), "B", { text: "Smoke note hijacked" }),
+    { status: 403, text: PERMISSION_DENIED },
+  ],
+  [
+    "second account cannot delete first account's note through the Data API",
+    () => restChange("DELETE", byId("match_notes", NOTE_IDS[1]), "B"),
+    { status: 200, body: "[]" },
+  ],
+  [
+    "second account cannot add a note to first account's match through the Data API",
+    () =>
+      restRequest("match_notes", {
+        method: "POST",
+        account: "B",
+        json: { id: randomUUID(), match_id: capturedId(matchAId, "Match id"), text: "Smoke note hijacked" },
+      }),
+    { status: 409, text: FOREIGN_KEY_VIOLATION },
+  ],
+  [
+    "second account cannot read first account's observation through the Data API",
+    () => restRequest(byId("match_observations", OBSERVATION_IDS[1]), { account: "B" }),
+    { status: 200, body: "[]" },
+  ],
+  [
+    "second account cannot change first account's observation through the Data API",
+    () => restChange("PATCH", byId("match_observations", OBSERVATION_IDS[1]), "B", { goal_id: firstGoalId() }),
+    { status: 403, text: PERMISSION_DENIED },
+  ],
+  [
+    "second account cannot delete first account's observation through the Data API",
+    () => restChange("DELETE", byId("match_observations", OBSERVATION_IDS[1]), "B"),
+    { status: 200, body: "[]" },
+  ],
+  [
+    "second account cannot add an observation to first account's match through the Data API",
+    () =>
+      restRequest("match_observations", {
+        method: "POST",
+        account: "B",
+        json: {
+          id: randomUUID(),
+          match_id: capturedId(matchAId, "Match id"),
+          player_id: capturedId(playerAId, "Player id"),
+          goal_id: firstGoalId(),
+        },
+      }),
+    { status: 409, text: FOREIGN_KEY_VIOLATION },
+  ],
+  // anon has no grant at all, so a list (even an empty one) would mean the revoke is gone.
+  ...DATA_API_TABLES.map((table) => [
+    `anon cannot read ${table} through the Data API`,
+    () => restRequest(`${table}?select=id&limit=1`),
+    { status: 401, text: PERMISSION_DENIED },
+  ]),
   // Back as account A: the 404 above must mean RLS blocked the update, not that the route broke.
   [
     "signin accepts first account again",
@@ -652,6 +895,54 @@ const fullSteps = [
     { status: 200, text: 'name="tournament_name"', absent: "Smoke Hijacked Cup" },
   ],
   ["first account's match survives the foreign delete", () => requestSummary(matchAId), { status: 200 }],
+  // The same Data API reads as account B's above, now as the owner: exactly one unchanged row each.
+  // This is also the positive control of each filter, so a typo cannot pass as a refusal.
+  [
+    "first account's player is unchanged in the Data API",
+    () => restRequest(byId("players", capturedId(playerAId, "Player id"), "name"), { account: "A" }),
+    { status: 200, body: JSON.stringify([{ name: PLAYER_NAME }]) },
+  ],
+  [
+    "first account's goal is unchanged in the Data API",
+    () => restRequest(byId("player_goals", firstGoalId(), "text,active"), { account: "A" }),
+    { status: 200, body: JSON.stringify([{ text: EDITED_GOAL_TEXT, active: true }]) },
+  ],
+  [
+    "first account's match log is unchanged in the Data API",
+    () => restRequest(byId("matches", capturedId(matchAId, "Match id"), "revision,events"), { account: "A" }),
+    {
+      status: 200,
+      // Getter: account A's own read before account B's block, verbatim.
+      get body() {
+        if (!matchABeforeDataApi) throw new Error("Account A's read of match A was not captured");
+        return matchABeforeDataApi.body;
+      },
+    },
+  ],
+  [
+    "first account's unnamed match is unchanged in the Data API",
+    () =>
+      restRequest(byId("matches", capturedId(unnamedMatchId, "Unnamed match id"), "tournament_name"), {
+        account: "A",
+      }),
+    { status: 200, body: JSON.stringify([{ tournament_name: null }]) },
+  ],
+  [
+    "first account's note is unchanged in the Data API",
+    () => restRequest(byId("match_notes", NOTE_IDS[1], "id,text"), { account: "A" }),
+    { status: 200, body: JSON.stringify([{ id: NOTE_IDS[1], text: NOTE_TEXTS[1] }]) },
+  ],
+  [
+    "first account's observation is unchanged in the Data API",
+    () => restRequest(byId("match_observations", OBSERVATION_IDS[1], "id,goal_id"), { account: "A" }),
+    {
+      status: 200,
+      // Getter: the goal id is captured by an earlier step, after this array is built.
+      get body() {
+        return JSON.stringify([{ id: OBSERVATION_IDS[1], goal_id: goalIds.get(GOAL_TEXTS[0]) }]);
+      },
+    },
+  ],
   // Match A has observations and notes, so the delete only passes when they cascade with it.
   [
     "a match with observations and notes is deleted",
@@ -729,14 +1020,15 @@ for (const [name, run, expected] of steps) {
     actual.status === expected.status &&
     (expected.location === undefined || actual.location.startsWith(expected.location)) &&
     (expected.text === undefined || actual.body.includes(expected.text)) &&
-    (expected.absent === undefined || !actual.body.includes(expected.absent));
+    (expected.absent === undefined || !actual.body.includes(expected.absent)) &&
+    (expected.body === undefined || actual.body === expected.body);
   console.log(`${ok ? "PASS" : "FAIL"}  ${name}  -> ${actual.status} ${actual.location}`);
   if (!ok) {
     failed++;
     console.log(
       `      expected ${expected.status} ${expected.location ?? ""}${expected.text ? ` with "${expected.text}"` : ""}${
         expected.absent ? ` without "${expected.absent}"` : ""
-      }`,
+      }${expected.body === undefined ? "" : ` with body exactly ${expected.body}`}`,
     );
   }
 }
