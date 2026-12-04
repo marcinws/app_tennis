@@ -414,26 +414,26 @@ Brak migracji w repo. Rolę `migrations_reader` zakładasz ręcznie w SQL Editor
 
 #### Automated
 
-- [x] 2.1 npm run lint przechodzi
-- [x] 2.2 ci.yml jest poprawnym YAML
-- [ ] 2.3 Na PR job deploy się nie uruchamia, ci i smoke są zielone
+- [x] 2.1 npm run lint przechodzi — 8a0d803
+- [x] 2.2 ci.yml jest poprawnym YAML — 8a0d803
+- [x] 2.3 Na PR job deploy się nie uruchamia, ci i smoke są zielone — 8a0d803
 
 #### Manual
 
-- [ ] 2.4 Rola migrations_reader istnieje na produkcji i nie może pisać
-- [ ] 2.5 Sekret SUPABASE_DB_URL jest w środowisku production
+- [x] 2.4 Rola migrations_reader istnieje na produkcji i nie może pisać
+- [x] 2.5 Sekret SUPABASE_DB_URL jest w środowisku production
 - [ ] 2.6 Po merge log deploy pokazuje bramkę z PASS, potem wdrożenie i zielony smoke
 
 ### Phase 3: Ochrona gałęzi main
 
 #### Automated
 
-- [ ] 3.1 Reguła ochrony wymaga ci i smoke
-- [ ] 3.2 enforce_admins wyłączone
+- [x] 3.1 Reguła ochrony wymaga ci i smoke
+- [x] 3.2 enforce_admins wyłączone
 
 #### Manual
 
-- [ ] 3.3 PR pokazuje ci i smoke jako wymagane
+- [x] 3.3 PR pokazuje ci i smoke jako wymagane
 
 ### Phase 4: Hooki agenta przez /10x-configure-hook
 
