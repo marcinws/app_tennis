@@ -422,7 +422,7 @@ Brak migracji w repo. Rolę `migrations_reader` zakładasz ręcznie w SQL Editor
 
 - [x] 2.4 Rola migrations_reader istnieje na produkcji i nie może pisać — 7cf6d41
 - [x] 2.5 Sekret SUPABASE_DB_URL jest w środowisku production — 7cf6d41
-- [ ] 2.6 Po merge log deploy pokazuje bramkę z PASS, potem wdrożenie i zielony smoke
+- [x] 2.6 Po merge log deploy pokazuje bramkę z PASS, potem wdrożenie i zielony smoke — a8eb659
 
 ### Phase 3: Ochrona gałęzi main
 
@@ -444,7 +444,7 @@ Brak migracji w repo. Rolę `migrations_reader` zakładasz ręcznie w SQL Editor
 
 #### Manual
 
-- [x] 4.3 Agent w świeżej sesji dostaje wynik hooka po błędzie w scoring.ts
+- [x] 4.3 Agent w świeżej sesji dostaje wynik hooka po błędzie w scoring.ts — 4206edc
 
 ### Phase 5: Dokumentacja bramek
 
