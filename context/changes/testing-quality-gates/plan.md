@@ -444,15 +444,15 @@ Brak migracji w repo. Rolę `migrations_reader` zakładasz ręcznie w SQL Editor
 
 #### Manual
 
-- [ ] 4.3 Agent w świeżej sesji dostaje wynik hooka po błędzie w scoring.ts
+- [x] 4.3 Agent w świeżej sesji dostaje wynik hooka po błędzie w scoring.ts
 
 ### Phase 5: Dokumentacja bramek
 
 #### Automated
 
-- [x] 5.1 Prettier przechodzi na zmienionych dokumentach
-- [x] 5.2 §6.5 nie zawiera już TBD
+- [x] 5.1 Prettier przechodzi na zmienionych dokumentach — 042ec5c
+- [x] 5.2 §6.5 nie zawiera już TBD — 042ec5c
 
 #### Manual
 
-- [x] 5.3 §5 i 3.5 zgadzają się ze stanem faktycznym
+- [x] 5.3 §5 i 3.5 zgadzają się ze stanem faktycznym — 042ec5c
