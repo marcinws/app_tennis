@@ -11,6 +11,7 @@
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
     "smoke": "node scripts/smoke.mjs",
+    "check:migrations": "node scripts/check-migrations.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
     "prepare": "husky",
