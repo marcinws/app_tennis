@@ -59,9 +59,12 @@ function runMigrationList(dbUrl, workdir) {
     fail(`Supabase CLI package not found (${error.message}); run npm install`);
   }
   if (!existsSync(cliPath)) fail(`Supabase CLI launcher missing at ${cliPath}`);
-  return spawnSync(process.execPath, [cliPath, "migration", "list", "--db-url", dbUrl, "--workdir", workdir], {
+  // --output-format json is required: without it the CLI prints a text table and switches to JSON
+  // only when it detects an AI agent in the environment (AI_AGENT, CLAUDECODE), never in CI.
+  const args = [cliPath, "migration", "list", "--db-url", dbUrl, "--workdir", workdir, "--output-format", "json"];
+  return spawnSync(process.execPath, args, {
     encoding: "utf8",
-    // Not a TTY, so the CLI prints JSON on stdout; progress and notices go to stderr.
+    // JSON (also for errors) goes to stdout; progress and notices go to stderr.
     stdio: ["ignore", "pipe", "pipe"],
     timeout: 120_000,
     maxBuffer: 16 * 1024 * 1024,
@@ -70,7 +73,8 @@ function runMigrationList(dbUrl, workdir) {
 
 function checkVersions(dbUrl, workdir, fileVersions) {
   const result = runMigrationList(dbUrl, workdir);
-  // Without a TTY the CLI also prints its errors as JSON on stdout, so a failure shows both streams, scrubbed.
+  // With --output-format json the CLI prints its errors as JSON on stdout, sometimes with exit code 0
+  // (e.g. DbConnectError), so a failure shows both streams, scrubbed.
   const showOutput = () => {
     for (const stream of [result.stderr, result.stdout]) {
       const text = redact(stream ?? "", dbUrl)
@@ -99,6 +103,7 @@ function checkVersions(dbUrl, workdir, fileVersions) {
   }
   if (!Array.isArray(migrations)) {
     console.log("FAIL  supabase migration list printed JSON without a migrations array");
+    showOutput();
     return false;
   }
 

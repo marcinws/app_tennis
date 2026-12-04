@@ -401,10 +401,10 @@ Brak migracji w repo. Rolę `migrations_reader` zakładasz ręcznie w SQL Editor
 
 #### Automated
 
-- [x] 1.1 Bramka przechodzi na lokalnym stosie
-- [x] 1.2 Bramka wywraca się na kopii z 29991231000000_gate_probe.sql
-- [x] 1.3 Kontrola celowego zepsucia porównania wersji
-- [x] 1.4 Lint, astro check i npm test przechodzą
+- [x] 1.1 Bramka przechodzi na lokalnym stosie — da64129
+- [x] 1.2 Bramka wywraca się na kopii z 29991231000000_gate_probe.sql — da64129
+- [x] 1.3 Kontrola celowego zepsucia porównania wersji — da64129
+- [x] 1.4 Lint, astro check i npm test przechodzą — da64129
 
 #### Manual
 
