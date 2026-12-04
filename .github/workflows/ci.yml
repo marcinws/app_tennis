@@ -68,6 +68,39 @@ jobs:
           npm run preview -- --port 4321 &
           for i in $(seq 1 60); do curl -sf -o /dev/null http://localhost:4321/ && break; sleep 1; done
           BASE_URL=http://localhost:4321 npm run smoke
+      # Regression test of the migration gate on the local stack: it must pass on the applied migrations and fail
+      # on a copy with one migration that was never applied, naming its version and its table. Local password only.
+      - name: Migration gate passes on the applied migrations
+        env:
+          SUPABASE_DB_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+        run: |
+          source supabase.env
+          SUPABASE_URL="$API_URL" SUPABASE_KEY="$ANON_KEY" npm run check:migrations
+      - name: Migration gate fails on a migration missing in the database
+        shell: bash
+        env:
+          SUPABASE_DB_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+        run: |
+          source supabase.env
+          probe="$RUNNER_TEMP/gate-probe"
+          rm -rf "$probe" && mkdir -p "$probe"
+          cp -r supabase "$probe/"
+          echo 'create table public.gate_probe (id int);' > "$probe/supabase/migrations/29991231000000_gate_probe.sql"
+          set +e
+          SUPABASE_URL="$API_URL" SUPABASE_KEY="$ANON_KEY" npm run check:migrations -- --workdir "$probe" > "$probe.log" 2>&1
+          status=$?
+          set -e
+          cat "$probe.log"
+          if [ "$status" -eq 0 ]; then
+            echo "::error::Migration gate passed although 29991231000000_gate_probe.sql is not in the database"
+            exit 1
+          fi
+          for expected in 29991231000000 gate_probe; do
+            if ! grep -q "$expected" "$probe.log"; then
+              echo "::error::Migration gate failed without naming $expected"
+              exit 1
+            fi
+          done
       # One account for the whole E2E run, local stack only; the password never leaves this job.
       - name: Create E2E test user
         run: |
