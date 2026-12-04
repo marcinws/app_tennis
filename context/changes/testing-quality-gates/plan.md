@@ -408,14 +408,14 @@ Brak migracji w repo. Rolę `migrations_reader` zakładasz ręcznie w SQL Editor
 
 #### Manual
 
-- [ ] 1.5 Job smoke na PR pokazuje oba przebiegi bramki
+- [x] 1.5 Job smoke na PR pokazuje oba przebiegi bramki — bb9f904
 
 ### Phase 2: Bramka przed wrangler deploy
 
 #### Automated
 
-- [ ] 2.1 npm run lint przechodzi
-- [ ] 2.2 ci.yml jest poprawnym YAML
+- [x] 2.1 npm run lint przechodzi
+- [x] 2.2 ci.yml jest poprawnym YAML
 - [ ] 2.3 Na PR job deploy się nie uruchamia, ci i smoke są zielone
 
 #### Manual

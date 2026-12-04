@@ -156,6 +156,16 @@ jobs:
           node-version: 26
           cache: npm
       - run: npm ci
+      # Before anything is deployed: code whose migration is not in the production database would
+      # answer 500 there, and the production smoke never touches domain tables, so it would pass.
+      # Read-only: SUPABASE_DB_URL connects as migrations_reader (select on schema_migrations only).
+      # Red here means nothing was deployed: run `npx supabase db push`, then re-run this job.
+      - name: Check production migrations
+        run: npm run check:migrations
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
       # No SUPABASE_* here: the deployed Worker reads them from its Cloudflare secrets at runtime.
       - run: npm run build
       # Read before deploying: afterwards the version serving 100% of traffic is already the new one.
