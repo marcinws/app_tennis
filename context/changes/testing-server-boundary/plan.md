@@ -390,8 +390,8 @@ Brak migracji. Produkcja nie jest dotknięta: tryb `production` smoke pozostaje 
 
 #### Automated
 
-- [x] 4.1 Formatowanie dokumentów przechodzi
+- [x] 4.1 Formatowanie dokumentów przechodzi — 7aaaa9e
 
 #### Manual
 
-- [x] 4.2 §6.4 i §6.6 wystarczają do dodania testu dla nowej trasy lub tabeli
+- [x] 4.2 §6.4 i §6.6 wystarczają do dodania testu dla nowej trasy lub tabeli — 7aaaa9e
