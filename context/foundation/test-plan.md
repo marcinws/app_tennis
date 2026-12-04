@@ -77,17 +77,19 @@ Każdy wiersz to osobny etap wdrożenia z własnym folderem zmiany otwieranym pr
 
 ## 5. Quality Gates
 
-| Gate                                                                       | Where                                                         | Required?                                       | Catches                                        |
-| -------------------------------------------------------------------------- | ------------------------------------------------------------- | ----------------------------------------------- | ---------------------------------------------- |
-| lint + typecheck (`npm run lint`, `npx astro check`)                       | pre-commit (lint) + CI                                        | required                                        | dryf składni i typów                           |
-| unit (`npm test`)                                                          | CI                                                            | required; zakres rośnie po §3 Phase 1 i Phase 4 | regresje reguł wyniku, cofania i walidacji     |
-| integration kolejki                                                        | CI                                                            | required after §3 Phase 2                       | utrata i dublowanie punktów przy błędach sieci |
-| e2e offline i przeładowanie (`npm run test:e2e`)                           | CI, job `smoke` (lokalny Supabase); `deploy` czeka na `smoke` | required (aktywna od §3 Phase 3)                | rozjazd stanu meczu w prawdziwej przeglądarce  |
-| smoke z drugim kontem                                                      | CI (lokalny Supabase)                                         | required                                        | wyciek danych między kontami, zepsute trasy    |
-| production smoke + auto-rollback                                           | po wdrożeniu na `main`                                        | required                                        | błędy środowiska produkcyjnego                 |
-| migracje na produkcji przed wdrożeniem                                     | CI przed `deploy`                                             | required after §3 Phase 5                       | kod wdrożony bez swojej migracji               |
-| post-edit hook (`npx vitest related <plik> --run` dla `src/**/*.{ts,tsx}`) | local (agent loop), Claude Code `PostToolUse`                 | required (local, agent loop)                    | regresje w chwili edycji                       |
-| end-of-turn hook (`npm test`, `npx astro check`, `npm run lint`)           | local (agent loop), Claude Code `Stop`                        | required (local, agent loop)                    | regresje i dryf typów przed oddaniem tury      |
+| Gate                                                                       | Where                                                                                                | Required?                                              | Catches                                                         |
+| -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------ | --------------------------------------------------------------- |
+| lint + typecheck (`npm run lint`, `npx astro check`)                       | pre-commit (lint-staged: `eslint --fix` i `prettier --write` na plikach w stagingu), hook `Stop`, CI | required                                               | dryf składni i typów                                            |
+| unit (`npm test`)                                                          | hook `Stop`, CI                                                                                      | required                                               | regresje reguł wyniku, cofania i walidacji                      |
+| testy tras (`src/test-support/routes/`, w `npm test`)                      | hook `Stop`, CI                                                                                      | required                                               | trasy przyjmujące niemożliwe dane, wyciek między kontami        |
+| integration kolejki                                                        | hook `Stop`, CI (w `npm test`)                                                                       | required after §3 Phase 2                              | utrata i dublowanie punktów przy błędach sieci                  |
+| e2e offline i przeładowanie (`npm run test:e2e`)                           | CI, job `smoke` (lokalny Supabase); `deploy` czeka na `smoke`                                        | required (aktywna od §3 Phase 3)                       | rozjazd stanu meczu w prawdziwej przeglądarce                   |
+| smoke z drugim kontem                                                      | CI (lokalny Supabase)                                                                                | required                                               | wyciek danych między kontami, zepsute trasy                     |
+| production smoke + auto-rollback                                           | po wdrożeniu na `main`                                                                               | required                                               | błędy środowiska produkcyjnego                                  |
+| migracje na produkcji (`npm run check:migrations`)                         | CI, job `deploy`, przed `wrangler deploy`; dowód w jobie `smoke` (przebieg pozytywny i negatywny)    | required                                               | kod wdrożony bez swojej migracji, tabela niewidoczna w Data API |
+| post-edit hook (`npx vitest related <plik> --run` dla `src/**/*.{ts,tsx}`) | local (agent loop), Claude Code `PostToolUse`                                                        | required (local, agent loop)                           | regresje w chwili edycji                                        |
+| end-of-turn hook (`npm test`, `npx astro check`, `npm run lint`)           | local (agent loop), Claude Code `Stop`                                                               | required (local, agent loop)                           | regresje i dryf typów przed oddaniem tury                       |
+| ochrona `main`                                                             | GitHub, reguła gałęzi                                                                                | required (`ci` i `smoke`; administrator może pushować) | merge PR z czerwonym CI                                         |
 
 ## 6. Cookbook Patterns
 
@@ -149,7 +151,14 @@ Dwie warstwy: walidację wejścia sprawdza test trasy na fake'u Supabase, izolac
 
 ### 6.5 Adding a quality gate
 
-- TBD — see §3 Phase 5 (wdrożenie bez migracji).
+1. **Wybierz moment.** Najpierw najtańszy, który daje sygnał:
+   - hook agenta (`.claude/settings.json`, skrypty w `scripts/hooks/`, konfiguracja przez `/10x-configure-hook`) dla tego, co agent ma naprawić w tej samej turze;
+   - job `ci` lub `smoke` dla tego, co wymaga builda, lokalnego Supabase albo przeglądarki;
+   - krok w jobie `deploy` przed `wrangler deploy` dla stanu produkcji (wzór: `Check production migrations`).
+2. **Udowodnij, że bramka łapie błąd.** Bramka bez czerwonego przebiegu niczego nie dowodzi. Dodaj parę przebiegów jak w jobie `smoke`: pozytywny na zgodnym stanie i negatywny na celowo zepsutej kopii, z asercją na treść błędu. Dla hooków dowodem jest `src/test-support/agent-hooks.test.ts`. Raz zepsuj samą bramkę i zobacz czerwony krok.
+3. **Fail closed.** Brak zmiennej, nieoczekiwany format wyjścia narzędzia albo awaria narzędzia kończy się błędem, nigdy przejściem.
+4. **Sekrety i ustawienia poza repo ustawia człowiek** (`gh secret set … --env production`, role w bazie, reguły gałęzi). Agent podaje polecenia i sprawdza obecność nazw, nigdy wartości.
+5. **Dopisz bramkę do §5** z miejscem uruchamiania i tym, co łapie.
 
 ### 6.6 Per-rollout-phase notes
 
@@ -172,6 +181,11 @@ Dwie warstwy: walidację wejścia sprawdza test trasy na fake'u Supabase, izolac
   - **Luka zapisu `events` zostaje otwarta.** `authenticated` ma `update (events, revision)` na `matches`, a baza nie sprawdza treści zdarzeń. Właściciel może więc przez Data API zapisać niemożliwy dziennik własnego meczu z pominięciem `replayMatch`; strony wykrywają to przy odczycie. Zaakceptowane na razie. Poprawka (zapis przez funkcję albo walidacja w bazie) wymaga osobnej zmiany z migracją. Testu utrwalającego dzisiejsze zachowanie celowo nie ma.
   - **Data API sprawdza teraz każdą politykę.** Wcześniej smoke szedł tylko przez trasy, a trasy najpierw odczytują mecz, więc 5 polityk nie było nigdy wykonywanych: `select` na `match_notes`, `match_observations` i `player_goals`, `update` na `matches`, `insert` na `match_observations`. Smoke pobiera tokeny z GoTrue i potrzebuje `SUPABASE_URL` i `SUPABASE_KEY` z `.env` w trybie pełnym. Tryb produkcyjny ich nie wymaga. Poluzowanie polityki `select` na `match_notes` dało czerwony smoke.
   - **Obserwacja poza zakresem.** Trasy formularzy wywołują `request.formData()` bez `try`, więc treść, która nie jest formularzem, prawdopodobnie daje 500 zamiast 4xx. Stanu meczu to nie zmienia.
+- **Etap 5 (`testing-quality-gates`)**:
+  - **Bramka migracji.** `scripts/check-migrations.mjs` porównuje wersje z `supabase/migrations/` z bazą (`supabase migration list --db-url … --output-format json`) i sonduje Data API kluczem anon (`401 42501` dla każdej tabeli z migracji). W `deploy` łączy się rolą `migrations_reader` przez Session pooler, z samym `select` na `supabase_migrations.schema_migrations`.
+  - **JSON z CLI tylko z flagą.** Bez `--output-format json` CLI Supabase wypisuje tabelę, a JSON tylko wtedy, gdy wykryje agenta AI w środowisku (`AI_AGENT`, `CLAUDECODE`). W sesji agenta bramka przechodziła, w CI padła na parsowaniu. Zachowania narzędzi sprawdzonego w sesji agenta nie traktuj jako dowodu dla CI: odtwórz je bez tych zmiennych (`env -u CLAUDECODE -u AI_AGENT …`).
+  - **Czego sonda nie widzi.** Sonda anon wykrywa brak tabeli i brak `public` w Exposed schemas (`PGRST205`, `PGRST002`), ale nie uprawnienia `authenticated`, polityki RLS ani zgodność kolumn. Te sprawdza smoke na lokalnym stosie.
+  - **Hooki.** Po edycji pliku w `src/` agent dostaje `vitest related`, na koniec tury `vitest run`, `astro check` i ESLint całego projektu (około 36 s, tura bez zmian od zielonego przebiegu jest pomijana). ESLint pod Node 26 na Windows czasem kończy się segfaultem, więc hook ponawia awarię raz i zgłasza drugą jako `crashed`.
 
 ## 7. What We Deliberately Don't Test
 
@@ -180,7 +194,7 @@ Dwie warstwy: walidację wejścia sprawdza test trasy na fake'u Supabase, izolac
 
 ## 8. Freshness Ledger
 
-- Strategy (§1–§5) last reviewed: 2026-12-04
+- Strategy (§1–§5) last reviewed: 2026-12-04 (bramki etapu 5)
 - Stack versions last verified: 2026-12-02
 - AI-native tool references last verified: 2026-12-01
 

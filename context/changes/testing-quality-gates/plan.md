@@ -439,8 +439,8 @@ Brak migracji w repo. Rolę `migrations_reader` zakładasz ręcznie w SQL Editor
 
 #### Automated
 
-- [x] 4.1 Skrypty hooków blokują na zepsutym pliku i przechodzą na czystym
-- [x] 4.2 npm test, lint i astro check przechodzą
+- [x] 4.1 Skrypty hooków blokują na zepsutym pliku i przechodzą na czystym — 2254beb
+- [x] 4.2 npm test, lint i astro check przechodzą — 2254beb
 
 #### Manual
 
@@ -450,9 +450,9 @@ Brak migracji w repo. Rolę `migrations_reader` zakładasz ręcznie w SQL Editor
 
 #### Automated
 
-- [ ] 5.1 Prettier przechodzi na zmienionych dokumentach
-- [ ] 5.2 §6.5 nie zawiera już TBD
+- [x] 5.1 Prettier przechodzi na zmienionych dokumentach
+- [x] 5.2 §6.5 nie zawiera już TBD
 
 #### Manual
 
-- [ ] 5.3 §5 i 3.5 zgadzają się ze stanem faktycznym
+- [x] 5.3 §5 i 3.5 zgadzają się ze stanem faktycznym
