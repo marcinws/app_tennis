@@ -54,7 +54,7 @@ Każdy wiersz to osobny etap wdrożenia z własnym folderem zmiany otwieranym pr
 | 2   | Kolejka synchronizacji bez sieci             | Udowodnić, że punkty nie giną ani się nie dublują przy błędach sieci i serwera                 | #2                | integration            | complete | `context/archive/2026-12-01-testing-sync-queue-offline/` |
 | 3   | E2E: offline i przeładowanie w trakcie meczu | Udowodnić w prawdziwej przeglądarce, że brak sieci i przeładowanie zachowują stan meczu        | #2, #4            | e2e                    | complete | `context/archive/2026-12-02-testing-e2e-offline-reload/` |
 | 4   | Granica serwera: walidacja i izolacja kont   | Udowodnić, że serwer odrzuca niemożliwe dane, a smoke pokrywa każdą tabelę z danymi meczu      | #6, #7            | unit + smoke           | complete | `context/archive/2026-12-02-testing-server-boundary/`    |
-| 5   | Bramki jakości                               | Zatrzymać wdrożenie bez migracji i utrwalić etapy 1–4 w hookach agenta i CI                    | #5, cross-cutting | gates + post-edit hook | planned  | `context/changes/testing-quality-gates/`                 |
+| 5   | Bramki jakości                               | Zatrzymać wdrożenie bez migracji i utrwalić etapy 1–4 w hookach agenta i CI                    | #5, cross-cutting | gates + post-edit hook | complete | `context/archive/2026-12-04-testing-quality-gates/`      |
 
 **Status vocabulary:** `not started` → `change opened` → `researched` → `planned` → `implementing` → `complete`.
 

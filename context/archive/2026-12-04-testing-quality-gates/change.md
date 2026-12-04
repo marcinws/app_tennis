@@ -1,10 +1,10 @@
 ---
 change_id: testing-quality-gates
 title: Bramki jakości — wdrożenie bez migracji zatrzymane, etapy 1–4 w hookach i CI (rollout faza 5)
-status: implementing
+status: archived
 created: 2026-12-04
 updated: 2026-12-04
-archived_at: null
+archived_at: 2026-12-04T12:46:13Z
 ---
 
 ## Notes
