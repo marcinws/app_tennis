@@ -361,17 +361,17 @@ Brak migracji. Produkcja nie jest dotknięta: tryb `production` smoke pozostaje 
 
 #### Automated
 
-- [x] 1.1 Testy trasy logu przechodzą
-- [x] 1.2 Celowe zepsucie przewag w log.ts daje czerwony przypadek short_sets
-- [x] 1.3 Cały zestaw, lint i typy przechodzą
+- [x] 1.1 Testy trasy logu przechodzą — fdf6144
+- [x] 1.2 Celowe zepsucie przewag w log.ts daje czerwony przypadek short_sets — fdf6144
+- [x] 1.3 Cały zestaw, lint i typy przechodzą — fdf6144
 
 ### Phase 2: Testy tras notatek i obserwacji
 
 #### Automated
 
-- [ ] 2.1 Nowe testy tras przechodzą
-- [ ] 2.2 Celowe zepsucie mapowania 23503 daje czerwony przypadek celu innego gracza
-- [ ] 2.3 Cały zestaw, lint i typy przechodzą
+- [x] 2.1 Nowe testy tras przechodzą
+- [x] 2.2 Celowe zepsucie mapowania 23503 daje czerwony przypadek celu innego gracza
+- [x] 2.3 Cały zestaw, lint i typy przechodzą
 
 ### Phase 3: Smoke — drugie konto bezpośrednio przez Data API
 
