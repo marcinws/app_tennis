@@ -377,21 +377,21 @@ Brak migracji. Produkcja nie jest dotknięta: tryb `production` smoke pozostaje 
 
 #### Automated
 
-- [x] 3.1 Smoke przechodzi w trybie pełnym na lokalnym Supabase
-- [x] 3.2 Tryb produkcyjny nie wymaga .env i nie wywołuje Data API
-- [x] 3.3 Celowe poluzowanie polityki select na match_notes daje FAIL, po przywróceniu PASS
-- [x] 3.4 Lint przechodzi
+- [x] 3.1 Smoke przechodzi w trybie pełnym na lokalnym Supabase — 639c422
+- [x] 3.2 Tryb produkcyjny nie wymaga .env i nie wywołuje Data API — 639c422
+- [x] 3.3 Celowe poluzowanie polityki select na match_notes daje FAIL, po przywróceniu PASS — 639c422
+- [x] 3.4 Lint przechodzi — 639c422
 
 #### Manual
 
-- [x] 3.5 Przegląd wyjścia smoke: komplet kroków i brak sekretów
+- [x] 3.5 Przegląd wyjścia smoke: komplet kroków i brak sekretów — 639c422
 
 ### Phase 4: Dokumentacja
 
 #### Automated
 
-- [ ] 4.1 Formatowanie dokumentów przechodzi
+- [x] 4.1 Formatowanie dokumentów przechodzi
 
 #### Manual
 
-- [ ] 4.2 §6.4 i §6.6 wystarczają do dodania testu dla nowej trasy lub tabeli
+- [x] 4.2 §6.4 i §6.6 wystarczają do dodania testu dla nowej trasy lub tabeli

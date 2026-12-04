@@ -126,7 +126,25 @@ Wzorzec: `tests/e2e/seed.spec.ts`, przykłady ryzyk: `tests/e2e/offline-sync.spe
 
 ### 6.4 Adding a test for a new API endpoint or table
 
-- TBD — see §3 Phase 4 (odrzucanie niemożliwych danych, przypadek drugiego konta w `scripts/smoke.mjs`).
+Dwie warstwy: walidację wejścia sprawdza test trasy na fake'u Supabase, izolację kont sprawdza smoke na lokalnym Supabase. RLS nie testuj na fake'u: obsługuje jednego właściciela.
+
+**Nowa trasa JSON** (4xx z `{ error }`): test w `src/test-support/routes/`. Wzory to `log.test.ts` i `notes-observations.test.ts`.
+
+1. `vi.mock("@/lib/supabase", () => import("@/test-support/fake-supabase"))`, handler importowany przez `@/pages/...`, kontekst `APIContext` złożony ręcznie.
+2. Tabela odrzuceń. Każdy wiersz sprawdza status, `{ error }`, jedno `console.warn` bez danych użytkownika i `fake.writes.<tabela> === 0`.
+3. Do każdego odrzucenia granicznego dopisz parę z najbliższą poprawną wartością, którą trasa przyjmuje. Bez niej nadmierne odrzucanie przejdzie niezauważone.
+4. Dodaj test, że kody z tabeli równają się liście kodów trasy (np. `LOG_REJECTION_CODES`, `NOTES_REJECTION_CODES`).
+5. Oczekiwania bierz z reguł domeny, nie z funkcji, które trasa wywołuje.
+6. Jeśli trasa używa zapytania, którego fake nie zna, rozszerz `fake-supabase.ts`. Fake zgłasza „unsupported”, zamiast zwracać `undefined`.
+
+**Nowa trasa formularza** (302 z `?error=<kod>`): krok w `fullSteps` w `scripts/smoke.mjs` z oczekiwanym `location`.
+
+**Nowa tabela albo nowe uprawnienie:**
+
+1. Dopisz do bloku Data API w `scripts/smoke.mjs` kroki konta B na identyfikatorach konta A: GET, PATCH, DELETE i POST z rodzicem konta A, plus GET jako `anon`.
+2. Odmowę sprawdzaj dokładną treścią (pole `body`), bo `[]` występuje też wewnątrz wiersza. Zablokowane przez RLS: 200 z `[]` (PATCH i DELETE z `Prefer: return=representation`). Bez uprawnienia: 403 z `"code":"42501"`. Obcy rodzic: 409 z `"code":"23503"`. `anon`: 401 z `"code":"42501"`.
+3. Dopisz krok konta A, który tym samym zapytaniem dostaje swój wiersz bez zmian. To jest dowód braku zmian i kontrola, że filtr jest poprawny.
+4. Sprawdź celowym poluzowaniem polityki w lokalnej bazie (`podman exec supabase_db_<projekt> psql -U postgres -d postgres -c "alter policy … using (true);"`), że smoke robi się czerwony. Potem przywróć politykę.
 
 ### 6.5 Adding a quality gate
 
@@ -148,6 +166,11 @@ Wzorzec: `tests/e2e/seed.spec.ts`, przykłady ryzyk: `tests/e2e/offline-sync.spe
   - **Granice `setOffline`.** Nie odtwarza zawieszonej sieci; to zostaje w integracji z timeoutem.
   - **Niestabilność E2, przyczyna nieustalona.** Świeże urządzenie widziało na serwerze punkty, które według testu były tylko na telefonie offline: lokalnie 2 razy na 9 przy 4 workerach, w CI raz na 4 przebiegi (przeszło przy ponowieniu). Lokalny trace pokazał, że wszystkie zapisy z karty offline padły z `ERR_INTERNET_DISCONNECTED`, a serwer i tak miał dziennik; zapisu, który przeszedł, trace nie zarejestrował. Kod kolejki nie wysyła niczego przy zamykaniu strony. Przejście na `about:blank` przed `page.close()` usunęło błąd lokalnie (37 przebiegów bez błędu), ale nie w CI. Po dodaniu dowodów (B sprawdza serwer przed zamknięciem karty i po nim, trace z pierwszej nieudanej próby, raport w artefaktach także przy zielonym jobie) 3 kolejne przebiegi CI były czyste. Przy następnym wystąpieniu linia błędu i trace z artefaktu `playwright-report` wskażą, czy zapis wychodzi przed zamknięciem karty, czy w jego trakcie. Do tego czasu kontrola celowego zepsucia `chooseInitialLog` w E2 jest wiarygodna tylko w przebiegu bez tego wycieku, co potwierdzają oba sprawdzenia B.
   - **E3 odłożone.** Dwa telefony jednego konta (konflikt 409 i alert) pokrywa logika z etapu 2; UI alertu zostaje przy teście ręcznym. Cicha utrata cofnięcia z drugiego telefonu nadal czeka na osobną decyzję.
+- **Etap 4 (`testing-server-boundary`)**:
+  - **Walidacja na serwerze była już szczelna.** Trasa logu odtwarza dziennik według formatu zapisanego przy meczu, a klient używa tych samych funkcji. Testy tras (pary odrzucony/przyjęty dla gema bez przewag, tie-breaków i super tie-breaka, granice parsowania, notatki, obserwacje, cel innego gracza) nie znalazły rozjazdu z regułami. Celowe zepsucie przewag w `log.ts` i mapowania 23503 w trasie obserwacji dało czerwone testy.
+  - **Luka zapisu `events` zostaje otwarta.** `authenticated` ma `update (events, revision)` na `matches`, a baza nie sprawdza treści zdarzeń. Właściciel może więc przez Data API zapisać niemożliwy dziennik własnego meczu z pominięciem `replayMatch`; strony wykrywają to przy odczycie. Zaakceptowane na razie. Poprawka (zapis przez funkcję albo walidacja w bazie) wymaga osobnej zmiany z migracją. Testu utrwalającego dzisiejsze zachowanie celowo nie ma.
+  - **Data API sprawdza teraz każdą politykę.** Wcześniej smoke szedł tylko przez trasy, a trasy najpierw odczytują mecz, więc 5 polityk nie było nigdy wykonywanych: `select` na `match_notes`, `match_observations` i `player_goals`, `update` na `matches`, `insert` na `match_observations`. Smoke pobiera tokeny z GoTrue i potrzebuje `SUPABASE_URL` i `SUPABASE_KEY` z `.env` w trybie pełnym. Tryb produkcyjny ich nie wymaga. Poluzowanie polityki `select` na `match_notes` dało czerwony smoke.
+  - **Obserwacja poza zakresem.** Trasy formularzy wywołują `request.formData()` bez `try`, więc treść, która nie jest formularzem, prawdopodobnie daje 500 zamiast 4xx. Stanu meczu to nie zmienia.
 
 ## 7. What We Deliberately Don't Test
 
@@ -156,7 +179,7 @@ Wzorzec: `tests/e2e/seed.spec.ts`, przykłady ryzyk: `tests/e2e/offline-sync.spe
 
 ## 8. Freshness Ledger
 
-- Strategy (§1–§5) last reviewed: 2026-12-01
+- Strategy (§1–§5) last reviewed: 2026-12-04
 - Stack versions last verified: 2026-12-02
 - AI-native tool references last verified: 2026-12-01
 
