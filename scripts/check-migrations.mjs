@@ -17,7 +17,9 @@ const REQUIRED_ENV = ["SUPABASE_DB_URL", "SUPABASE_URL", "SUPABASE_KEY"];
 const EXPECTED_STATUS = 401;
 const PERMISSION_DENIED = "42501";
 const MIGRATION_FILE = /^(\d+)_.*\.sql$/;
-const CREATE_TABLE = /create\s+table\s+(?:if\s+not\s+exists\s+)?public\.([a-z_][a-z0-9_]*)/gi;
+// Optional schema, each part optionally double-quoted: public.x, "public"."x", x, private.x.
+const CREATE_TABLE =
+  /create\s+table\s+(?:if\s+not\s+exists\s+)?(?:("?)([a-z_][\w$]*)\1\s*\.\s*)?("?)([a-z_][\w$]*)\3/gi;
 
 function fail(message) {
   console.log(`FAIL  ${message}`);
@@ -119,9 +121,13 @@ function checkVersions(dbUrl, workdir, fileVersions) {
     console.log(`FAIL  migrations missing in the database: ${notApplied.join(", ")}`);
     console.log("      apply them with `npx supabase db push`, then re-run this job");
   }
+  // The database ahead of the code is safe because migrations stay additive (deploy-plan.md 3.5): a revert commit
+  // or a push to main between `db push` and the PR merge must still deploy. Say so in the log, do not block.
   if (unknownToRepo.length > 0) {
-    ok = false;
-    console.log(`FAIL  the database has migrations unknown to the repo: ${unknownToRepo.join(", ")}`);
+    console.log(
+      `WARN  the database has migrations unknown to the repo (database ahead of code): ${unknownToRepo.join(", ")}`,
+    );
+    console.log("      expected after reverting a migration or before its PR is merged; migrations must stay additive");
   }
   if (unseen.length > 0) {
     ok = false;
@@ -168,11 +174,18 @@ const files = readdirSync(migrationsDir)
   .sort();
 if (files.length === 0) fail(`no migration files in ${migrationsDir}`);
 const fileVersions = files.map((name) => MIGRATION_FILE.exec(name)[1]);
+// Unquoted identifiers fold to lower case in Postgres; quoted ones keep their case.
+const identifier = (quote, name) => (quote ? name : name.toLowerCase());
 const tables = new Set();
+const unqualified = [];
+const skipped = [];
 for (const name of files) {
-  for (const [, table] of readFileSync(path.join(migrationsDir, name), "utf8").matchAll(CREATE_TABLE)) {
-    // Unquoted identifiers fold to lower case in Postgres.
-    tables.add(table.toLowerCase());
+  const sql = readFileSync(path.join(migrationsDir, name), "utf8");
+  for (const [, schemaQuote, schema, tableQuote, table] of sql.matchAll(CREATE_TABLE)) {
+    const tableName = identifier(tableQuote, table);
+    if (schema === undefined) unqualified.push({ file: name, table: tableName });
+    else if (identifier(schemaQuote, schema) === "public") tables.add(tableName);
+    else skipped.push(`${identifier(schemaQuote, schema)}.${tableName}`);
   }
 }
 // Every migration set of this app creates tables; none found means the pattern or the folder is wrong.
@@ -181,6 +194,15 @@ if (tables.size === 0) fail(`no "create table public.<name>" found in ${migratio
 console.log(`Migration gate: ${files.length} migrations, ${tables.size} tables from ${migrationsDir}`);
 
 let failed = 0;
+// Without a schema the table may land outside the Data API probe, so this fails instead of a silent skip.
+// It counts like any failed check, so the version comparison and the probes still run and report.
+for (const { file, table } of unqualified) {
+  failed++;
+  console.log(`FAIL  create table without a schema in ${file}: ${table}`);
+  console.log(`      write public.${table}`);
+}
+// Only public is exposed through the Data API; other schemas have nothing to probe.
+for (const table of skipped) console.log(`INFO  skipped table ${table} (not in the public schema)`);
 if (!checkVersions(dbUrl, workdir, fileVersions)) failed++;
 for (const table of tables) {
   if (!(await checkTable(baseUrl, key, table))) failed++;
