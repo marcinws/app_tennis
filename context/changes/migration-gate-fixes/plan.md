@@ -208,8 +208,8 @@ Bez migracji i bez zmian na produkcji. Pierwsze wdrożenie po merge uruchomi bra
 
 #### Automated
 
-- [x] 2.1 Prettier przechodzi na zmienionych dokumentach
+- [x] 2.1 Prettier przechodzi na zmienionych dokumentach — dee10d9
 
 #### Manual
 
-- [x] 2.2 §6.5, §6.6 i 3.5 zgadzają się z wyjściem bramki
+- [x] 2.2 §6.5, §6.6 i 3.5 zgadzają się z wyjściem bramki — dee10d9
