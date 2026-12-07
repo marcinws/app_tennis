@@ -193,23 +193,23 @@ Bez migracji i bez zmian na produkcji. Pierwsze wdrożenie po merge uruchomi bra
 
 #### Automated
 
-- [x] 1.1 Bramka na repo przechodzi bez WARN, FAIL i INFO
-- [x] 1.2 Kopia bez najnowszej migracji daje exit 0 i WARN z wersją
-- [x] 1.3 Kopia z plikami sondy wywraca się i nazywa wersję, gate_probe i tabelę bez schematu; inny schemat daje INFO
-- [x] 1.4 Break-check F1: ok = false dla unknownToRepo robi przebieg ahead czerwonym
-- [x] 1.5 Break-check F2: stary wzorzec usuwa without a schema z przebiegu negatywnego
-- [x] 1.6 Lint, astro check i npm test przechodzą
+- [x] 1.1 Bramka na repo przechodzi bez WARN, FAIL i INFO — bb76369
+- [x] 1.2 Kopia bez najnowszej migracji daje exit 0 i WARN z wersją — bb76369
+- [x] 1.3 Kopia z plikami sondy wywraca się i nazywa wersję, gate_probe i tabelę bez schematu; inny schemat daje INFO — bb76369
+- [x] 1.4 Break-check F1: ok = false dla unknownToRepo robi przebieg ahead czerwonym — bb76369
+- [x] 1.5 Break-check F2: stary wzorzec usuwa without a schema z przebiegu negatywnego — bb76369
+- [x] 1.6 Lint, astro check i npm test przechodzą — bb76369
 
 #### Manual
 
-- [ ] 1.7 Job smoke na PR pokazuje trzy zielone kroki bramki z WARN i FAIL without a schema
+- [x] 1.7 Job smoke na PR pokazuje trzy zielone kroki bramki z WARN i FAIL without a schema — bb76369
 
 ### Phase 2: Dokumentacja
 
 #### Automated
 
-- [ ] 2.1 Prettier przechodzi na zmienionych dokumentach
+- [x] 2.1 Prettier przechodzi na zmienionych dokumentach
 
 #### Manual
 
-- [ ] 2.2 §6.5, §6.6 i 3.5 zgadzają się z wyjściem bramki
+- [x] 2.2 §6.5, §6.6 i 3.5 zgadzają się z wyjściem bramki
