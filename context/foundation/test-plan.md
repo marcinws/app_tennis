@@ -155,7 +155,7 @@ Dwie warstwy: walidację wejścia sprawdza test trasy na fake'u Supabase, izolac
    - hook agenta (`.claude/settings.json`, skrypty w `scripts/hooks/`, konfiguracja przez `/10x-configure-hook`) dla tego, co agent ma naprawić w tej samej turze;
    - job `ci` lub `smoke` dla tego, co wymaga builda, lokalnego Supabase albo przeglądarki;
    - krok w jobie `deploy` przed `wrangler deploy` dla stanu produkcji (wzór: `Check production migrations`).
-2. **Udowodnij, że bramka łapie błąd.** Bramka bez czerwonego przebiegu niczego nie dowodzi. Dodaj parę przebiegów jak w jobie `smoke`: pozytywny na zgodnym stanie i negatywny na celowo zepsutej kopii, z asercją na treść błędu. Dla hooków dowodem jest `src/test-support/agent-hooks.test.ts`. Raz zepsuj samą bramkę i zobacz czerwony krok.
+2. **Udowodnij, że bramka łapie błąd.** Bramka bez czerwonego przebiegu niczego nie dowodzi. Dodaj parę przebiegów jak w jobie `smoke`: pozytywny na zgodnym stanie i negatywny na celowo zepsutej kopii, z asercją na treść błędu. Dla hooków dowodem jest `src/test-support/agent-hooks.test.ts`. Gdy stan ma przechodzić z ostrzeżeniem, dodaj trzeci przebieg, który wymaga exit 0 i wiersza `WARN` (wzór: krok „Migration gate warns when the database is ahead of the repo”). Raz zepsuj samą bramkę i zobacz czerwony krok.
 3. **Fail closed.** Brak zmiennej, nieoczekiwany format wyjścia narzędzia albo awaria narzędzia kończy się błędem, nigdy przejściem.
 4. **Sekrety i ustawienia poza repo ustawia człowiek** (`gh secret set … --env production`, role w bazie, reguły gałęzi). Agent podaje polecenia i sprawdza obecność nazw, nigdy wartości.
 5. **Dopisz bramkę do §5** z miejscem uruchamiania i tym, co łapie.
@@ -186,6 +186,7 @@ Dwie warstwy: walidację wejścia sprawdza test trasy na fake'u Supabase, izolac
   - **JSON z CLI tylko z flagą.** Bez `--output-format json` CLI Supabase wypisuje tabelę, a JSON tylko wtedy, gdy wykryje agenta AI w środowisku (`AI_AGENT`, `CLAUDECODE`). W sesji agenta bramka przechodziła, w CI padła na parsowaniu. Zachowania narzędzi sprawdzonego w sesji agenta nie traktuj jako dowodu dla CI: odtwórz je bez tych zmiennych (`env -u CLAUDECODE -u AI_AGENT …`).
   - **Czego sonda nie widzi.** Sonda anon wykrywa brak tabeli i brak `public` w Exposed schemas (`PGRST205`, `PGRST002`), ale nie uprawnienia `authenticated`, polityki RLS ani zgodność kolumn. Te sprawdza smoke na lokalnym stosie.
   - **Hooki.** Po edycji pliku w `src/` agent dostaje `vitest related`, na koniec tury `vitest run`, `astro check` i ESLint całego projektu (około 36 s, tura bez zmian od zielonego przebiegu jest pomijana). ESLint pod Node 26 na Windows czasem kończy się segfaultem, więc hook ponawia awarię raz i zgłasza drugą jako `crashed`.
+  - **Poprawki po przeglądzie (`migration-gate-fixes`).** Wersja w bazie nieznana repo daje `WARN` i nie blokuje wdrożenia, bo baza przed kodem to commit cofający migrację albo okno między `db push` a merge. `create table` bez schematu kończy się `FAIL` z nazwą pliku, bo inaczej tabela po cichu wypadała z sondy; tabela w innym schemacie niż `public` jest pomijana z `INFO`.
 
 ## 7. What We Deliberately Don't Test
 
