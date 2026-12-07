@@ -1,10 +1,10 @@
 ---
 change_id: migration-gate-fixes
 title: Bramka migracji — wersje tylko w bazie jako ostrzeżenie, tabele bez public. jako błąd
-status: implemented
+status: archived
 created: 2026-12-04
 updated: 2026-12-07
-archived_at: null
+archived_at: 2026-12-07T13:23:55Z
 ---
 
 ## Notes
