@@ -245,8 +245,17 @@ jobs:
             echo "::error::Version $NEW_VERSION_ID is not serving 100% of traffic (active: ${active:-<none>})"
             exit 1
           fi
-          for i in $(seq 1 60); do curl -sf -o /dev/null "$PRODUCTION_URL/" && exit 0; sleep 1; done
-          echo "Production did not return 200 from / within 60 s"
+          # The dashboard reports 100% before the edge switches: the previous version also answers / with 200,
+          # so wait until responses carry the new version id (X-Worker-Version, set by src/middleware.ts).
+          for i in $(seq 1 90); do
+            served=$(curl -s -o /dev/null -D - "$PRODUCTION_URL/" | tr -d '\r' | awk 'tolower($1) == "x-worker-version:" {print $2}')
+            if [ "$served" = "$NEW_VERSION_ID" ]; then
+              echo "Version $NEW_VERSION_ID serves production after $i check(s)"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "::error::Production still answers with version ${served:-<no header>}, not $NEW_VERSION_ID, after 180 s"
           exit 1
       - name: Run smoke test against production
         env:
@@ -267,6 +276,24 @@ jobs:
           COMMIT_SHA: ${{ github.sha }}
         run: |
           npx wrangler rollback "$PREVIOUS_VERSION_ID" -m "CI: post-deploy check failed for $COMMIT_SHA" -y
+      # Same edge delay as after the deploy: smoke must not confirm the rollback on the version being removed.
+      # The previous version may predate the X-Worker-Version header, so wait until the new id is gone.
+      - name: Wait for the rolled-back version to leave production
+        if: failure() && steps.rollback.outcome == 'success'
+        shell: bash
+        env:
+          NEW_VERSION_ID: ${{ steps.deploy.outputs.version_id }}
+        run: |
+          for i in $(seq 1 90); do
+            served=$(curl -s -o /dev/null -D - "$PRODUCTION_URL/" | tr -d '\r' | awk 'tolower($1) == "x-worker-version:" {print $2}')
+            if [ "$served" != "$NEW_VERSION_ID" ]; then
+              echo "Production answers with version ${served:-<no header>} after $i check(s)"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "::error::Production still answers with the rolled-back version $NEW_VERSION_ID after 180 s"
+          exit 1
       # The job stays red after a rollback; this only confirms the restored version works.
       - name: Run smoke test against production after rollback
         if: failure() && steps.rollback.outcome == 'success'
