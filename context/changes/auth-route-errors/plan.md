@@ -58,10 +58,10 @@
 
 #### Automated
 
-- [x] 1.1 Nowe testy czerwone przed poprawką, zielone po niej
-- [x] 1.2 Break-check logu przerwy w signin.ts
-- [x] 1.3 Lint, astro check i npm test przechodzą
-- [x] 1.4 Smoke lokalnie przechodzi
+- [x] 1.1 Nowe testy czerwone przed poprawką, zielone po niej — 0dcb464
+- [x] 1.2 Break-check logu przerwy w signin.ts — 0dcb464
+- [x] 1.3 Lint, astro check i npm test przechodzą — 0dcb464
+- [x] 1.4 Smoke lokalnie przechodzi — 0dcb464
 
 #### Manual
 
