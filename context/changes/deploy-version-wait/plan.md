@@ -46,7 +46,7 @@ Krok czekania w jobie `deploy` nie potrafi rozpoznać, która wersja Workera odp
 
 - [x] 1.1 Test withVersionHeader czerwony przed poprawką, zielony po niej — 1a4c117
 - [x] 1.2 Break-check niemutowalnych nagłówków — 1a4c117
-- [x] 1.3 Preview zwraca X-Worker-Version, wyrażenie z CI wyciąga id
+- [x] 1.3 Preview zwraca X-Worker-Version, wyrażenie z CI wyciąga id — 1a4c117
 - [x] 1.4 Lint, astro check, npm test i lokalny smoke przechodzą — 1a4c117
 
 #### Manual
