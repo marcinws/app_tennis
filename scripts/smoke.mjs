@@ -362,7 +362,7 @@ const fullSteps = [
   [
     "signin rejects wrong password",
     () => request("/api/auth/signin", { method: "POST", form: { email, password: "wrong" } }),
-    { status: 302, location: "/auth/signin?error=" },
+    { status: 302, location: "/auth/signin?error=invalid_credentials" },
   ],
   [
     "signin accepts correct password",
@@ -999,7 +999,7 @@ const productionSteps = [
         method: "POST",
         form: { email: `smoke-probe-${Date.now()}@example.com`, password },
       }),
-    { status: 302, location: "/auth/signin?error=Invalid%20login%20credentials" },
+    { status: 302, location: "/auth/signin?error=invalid_credentials" },
   ],
   // The middleware redirects before the route runs, so nothing is written.
   [

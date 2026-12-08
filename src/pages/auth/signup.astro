@@ -1,8 +1,9 @@
 ---
+import { authErrorMessage } from "@/lib/services/auth";
 import Layout from "@/layouts/Layout.astro";
 import SignUpForm from "@/components/auth/SignUpForm";
 
-const error = Astro.url.searchParams.get("error");
+const error = authErrorMessage(Astro.url.searchParams.get("error"));
 ---
 
 <Layout title="Sign up">
