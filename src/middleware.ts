@@ -1,6 +1,9 @@
+import type { APIContext, MiddlewareNext } from "astro";
 import { defineMiddleware } from "astro:middleware";
+import { env } from "cloudflare:workers";
 import { createClient } from "@/lib/supabase";
 import { authDecision, classifyAuthError, type AuthOutcome } from "@/lib/services/auth";
+import { withVersionHeader } from "@/lib/services/worker-version";
 
 const PROTECTED_ROUTES = ["/players", "/api/players", "/matches", "/api/matches"];
 
@@ -22,7 +25,7 @@ function authUnavailable(asJson: boolean) {
   });
 }
 
-export const onRequest = defineMiddleware(async (context, next) => {
+async function handle(context: APIContext, next: MiddlewareNext): Promise<Response> {
   const supabase = createClient(context.request.headers, context.cookies);
   const { pathname } = context.url;
   const isProtected = PROTECTED_ROUTES.some((route) => pathname.startsWith(route));
@@ -66,4 +69,13 @@ export const onRequest = defineMiddleware(async (context, next) => {
     return context.redirect("/auth/signin");
   }
   return next();
-});
+}
+
+// Cloudflare fills the version_metadata binding (wrangler.jsonc) with the id of the version serving this request.
+function workerVersion(): string | undefined {
+  return (env as { CF_VERSION_METADATA?: { id?: string } }).CF_VERSION_METADATA?.id;
+}
+
+export const onRequest = defineMiddleware(async (context, next) =>
+  withVersionHeader(await handle(context, next), workerVersion()),
+);
