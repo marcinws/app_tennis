@@ -51,4 +51,4 @@ Krok czekania w jobie `deploy` nie potrafi rozpoznać, która wersja Workera odp
 
 #### Manual
 
-- [ ] 1.5 Wdrożenie po merge czeka na nową wersję, smoke produkcyjny zielony
+- [x] 1.5 Wdrożenie po merge czeka na nową wersję, smoke produkcyjny zielony — 1a4c117

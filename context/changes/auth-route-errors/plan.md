@@ -65,4 +65,4 @@
 
 #### Manual
 
-- [ ] 1.5 Job smoke na PR zielony
+- [x] 1.5 Job smoke na PR zielony — 0dcb464

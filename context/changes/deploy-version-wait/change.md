@@ -1,7 +1,7 @@
 ---
 change_id: deploy-version-wait
 title: Job deploy czeka na wersję, która faktycznie obsługuje ruch
-status: implementing
+status: implemented
 created: 2026-12-08
 updated: 2026-12-08
 archived_at: null
