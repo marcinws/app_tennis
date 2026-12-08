@@ -1,10 +1,10 @@
 ---
 change_id: auth-route-errors
 title: Trasy logowania klasyfikują i logują błędy Supabase Auth
-status: implemented
+status: archived
 created: 2026-12-08
 updated: 2026-12-08
-archived_at: null
+archived_at: 2026-12-08T09:28:24Z
 ---
 
 ## Notes
