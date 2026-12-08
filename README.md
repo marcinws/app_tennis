@@ -1,8 +1,33 @@
-# 10x Astro Starter
+# Tennis Match Companion
 
-![](./public/template.png)
+Lets a parent record a child's whole tennis tournament match on a phone, tell the child the score the moment they ask, and keep notes on the child's goals from the same match.
 
-A modern, opinionated starter template for building fast, accessible web applications.
+**Live:** https://tennis-match-companion.marcin-wojcik-swidnik.workers.dev (sign up with any email and password; no email confirmation)
+
+## Main flow
+
+1. Sign in with email and password.
+2. Pick a player, an optional tournament name, the match format and the first server.
+3. Record each point with one tap, undo mistakes, follow the serve hint. Points recorded without network are kept on the phone and synced later.
+4. Mark an observation against one of the player's goals with one tap, or write a short note.
+5. Open the match summary: score, game list, goals, observations and notes on one screen. Earlier matches stay in the history.
+
+Formats: best of 3 sets with tie-break, 2 sets plus a super tie-break, or short sets; games with or without advantage.
+
+## Project documents
+
+The project was built with Claude Code and the 10xDevs skills, driven by the documents in `context/`:
+
+- `context/foundation/prd.md` — product requirements (scope of the MVP)
+- `context/foundation/roadmap.md` — foundation F-01 and slices S-01 to S-09, all done
+- `context/foundation/tech-stack.md`, `context/foundation/infrastructure.md` — stack and hosting decisions
+- `context/foundation/test-plan.md`, `context/foundation/test-stack.md` — test strategy and tooling
+- `context/archive/` — every change with its plan, progress and review
+- `context/audits/observability/` — observability audits and their verification
+- `CLAUDE.md` — rules for the coding agent
+- `context/certification/10xbuilder.md` — 10xDevs 10xBuilder submission summary
+
+Bootstrapped from [10x-astro-starter](https://github.com/przeprogramowani/10x-astro-starter).
 
 ## Tech Stack
 
@@ -10,7 +35,8 @@ A modern, opinionated starter template for building fast, accessible web applica
 - [React](https://react.dev/) v19 - UI library for interactive components
 - [TypeScript](https://www.typescriptlang.org/) v6 - Type-safe JavaScript
 - [Tailwind CSS](https://tailwindcss.com/) v4 - Utility-first CSS framework
-- [Supabase](https://supabase.com/) - Authentication and backend-as-a-service
+- [Supabase](https://supabase.com/) - Postgres with row-level security, authentication
+- [Vitest](https://vitest.dev/) and [Playwright](https://playwright.dev/) - unit, integration and end-to-end tests
 - [Cloudflare Workers](https://workers.cloudflare.com/) - Edge deployment runtime
 
 ## Prerequisites
@@ -23,8 +49,8 @@ A modern, opinionated starter template for building fast, accessible web applica
 1. Clone the repository:
 
 ```bash
-git clone https://github.com/przeprogramowani/10x-astro-starter.git
-cd 10x-astro-starter
+git clone https://github.com/marcinws/app_tennis.git
+cd app_tennis
 ```
 
 2. Install dependencies:
@@ -58,6 +84,8 @@ npm run dev
 - `npm test` - Run the Vitest unit tests once (`src/**/*.test.ts`)
 - `npm run test:watch` - Run Vitest in watch mode
 - `npm run smoke` - Smoke test the auth flow against a running server (`BASE_URL`, defaults to `http://localhost:4321`)
+- `npm run test:e2e` - Playwright end-to-end tests (needs local Supabase and a test account, see `context/foundation/test-stack.md`)
+- `npm run check:migrations` - Check that every migration in `supabase/migrations/` is applied
 
 ## Project Structure
 
@@ -65,11 +93,15 @@ npm run dev
 .
 ├── src/
 │ ├── layouts/ # Astro layouts
-│ ├── pages/ # Astro pages
+│ ├── pages/ # Astro pages (players, matches, auth)
 │ │ └── api/ # API endpoints
-│ ├── components/ # UI components (Astro & React)
-│ └── assets/ # Static assets
-├── public/ # Public assets
+│ ├── components/ # UI components (Astro & React), hooks with sync queues
+│ ├── lib/services/ # Domain rules: scoring, formats, goals, sync (pure, unit-tested)
+│ └── test-support/ # Test harness and route tests
+├── supabase/migrations/ # Database schema with RLS policies
+├── tests/e2e/ # Playwright specs
+├── scripts/ # Smoke test and migration gate
+├── context/ # Product, planning and audit documents
 ├── wrangler.jsonc # Cloudflare Workers config
 ```
 
@@ -180,15 +212,13 @@ BASE_URL=http://localhost:4321 npm run smoke
 
 It needs a reachable Supabase instance (local or cloud) with email confirmation disabled. The default mode creates an account, so against production run only `SMOKE_MODE=production npm run smoke`, which writes no data.
 
-> **Note:** this script exists primarily to guard the development of the starter itself — it is a fast sanity check that dependency upgrades did not break the build, the Cloudflare adapter or the Supabase auth flow. It is **not** a substitute for a real test suite. Once you build your own product on top of this starter, add proper tests (unit, integration, end-to-end) suited to your application.
-
 ## CI
 
 GitHub Actions runs two jobs on every push and PR to `main`, and a third on pushes to `main`:
 
 - **ci** — lint, `astro check`, unit tests (`npm test`) and build. Configure `SUPABASE_URL` and `SUPABASE_KEY` as repository secrets for the build step.
-- **smoke** — starts a local Supabase via the Supabase CLI, builds, serves the production preview on the Cloudflare runtime and runs `npm run smoke` against it. No secrets required.
-- **deploy** — after green `ci` and `smoke` on `main` only: deploys with `wrangler deploy`, waits until the new version serves all traffic, runs `SMOKE_MODE=production npm run smoke` and rolls back to the pre-deploy version if that fails. Needs `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` repository secrets. A manual run with `simulate_check_failure` rehearses the rollback.
+- **smoke** — starts a local Supabase via the Supabase CLI, builds, serves the production preview on the Cloudflare runtime, runs `npm run smoke` and the Playwright tests against it, and proves the migration gate. No secrets required.
+- **deploy** — after green `ci` and `smoke` on `main` only: checks that every migration is in the production database, deploys with `wrangler deploy`, waits until responses carry the new version (`X-Worker-Version`), runs `SMOKE_MODE=production npm run smoke` and rolls back to the pre-deploy version if that fails. Needs `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` repository secrets. A manual run with `simulate_check_failure` rehearses the rollback.
 
 ## License
 
