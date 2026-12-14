@@ -4,16 +4,16 @@ Stan na 2026-12-08. Zgłoszenie obejmuje sam blok obowiązkowy 10xBuilder i idzi
 
 ## Dane do formularza
 
-| Pole                      | Wartość                                                                                                       |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| Nazwa projektu            | Tennis Match Companion                                                                                        |
-| Zakres zgłoszenia         | 10xBuilder                                                                                                    |
-| Termin                    | 3 (10 stycznia 2027, 23:59)                                                                                   |
-| Repozytorium              | https://github.com/marcinws/app_tennis (publiczne, bez dodawania collaboratorów)                              |
-| Publiczny URL             | https://tennis-match-companion.marcin-wojcik-swidnik.workers.dev                                              |
-| Dostęp dla sprawdzających | Własna rejestracja e-mailem i hasłem, bez potwierdzania maila (`context/deployment/deploy-plan.md`, krok 3.2) |
-| Typ aplikacji             | Aplikacja webowa, mobile-first (telefon przy korcie)                                                          |
-| Dokumenty kontekstowe     | `context/foundation/` (PRD, roadmapa, stack, infrastruktura, plan testów)                                     |
+| Pole                      | Wartość                                                                                                                                                                                                                |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Nazwa projektu            | Tennis Match Companion                                                                                                                                                                                                 |
+| Zakres zgłoszenia         | 10xBuilder                                                                                                                                                                                                             |
+| Termin                    | 3 (10 stycznia 2027, 23:59)                                                                                                                                                                                            |
+| Repozytorium              | https://github.com/marcinws/app_tennis (publiczne, bez dodawania collaboratorów)                                                                                                                                       |
+| Publiczny URL             | https://tennis-match-companion.marcin-wojcik-swidnik.workers.dev                                                                                                                                                       |
+| Dostęp dla sprawdzających | Własna rejestracja e-mailem i hasłem, bez potwierdzania maila (`context/deployment/deploy-plan.md`, krok 3.2), albo konto demo `demo.tenis@example.com` z przykładowymi meczami (hasło tylko w formularzu, nie w repo) |
+| Typ aplikacji             | Aplikacja webowa, mobile-first (telefon przy korcie)                                                                                                                                                                   |
+| Dokumenty kontekstowe     | `context/foundation/` (PRD, roadmapa, stack, infrastruktura, plan testów)                                                                                                                                              |
 
 ## Opis projektu
 
@@ -85,7 +85,7 @@ Razem 480 testów Vitest w 16 plikach i 3 scenariusze E2E; wszystkie przechodzą
 ## Lista kontrolna przed wysłaniem
 
 - [x] `README.md` opisuje projekt, publiczny URL, główny przepływ i dokumenty kontekstowe.
-- [x] Dostęp dla sprawdzających: własna rejestracja bez potwierdzania maila (krok 3.2 planu wdrożenia).
+- [x] Dostęp dla sprawdzających: własna rejestracja bez potwierdzania maila (krok 3.2 planu wdrożenia) albo konto demo z przykładowymi danymi: 3 zawodników, 6 meczów (5 zakończonych, 1 w trakcie).
 - [ ] Przejść główny przepływ na produkcji z telefonu: rejestracja, zawodnik, mecz, podsumowanie, historia.
 - [ ] Opcjonalnie dodać do README 2–3 zrzuty ekranu meczu i podsumowania.
 - [ ] Wysłać formularz raz, z zakresem 10xBuilder, przed 10 stycznia 2027, 23:59 (formularz pojawia się w ostatnim tygodniu programu).
